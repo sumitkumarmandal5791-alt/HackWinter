@@ -1,0 +1,347 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const {
+  GetCommand,
+  PutCommand,
+  QueryCommand,
+  DeleteCommand,
+  TransactWriteCommand,
+} = require('@aws-sdk/lib-dynamodb');
+const { AppError } = require('../utils/errors');
+
+function isConditionalFailure(err) {
+  return (
+    err &&
+    (err.name === 'ConditionalCheckFailedException' ||
+      err.name === 'TransactionCanceledException')
+  );
+}
+
+/**
+ * Data access layer for Core API entities (Users, Events, Participants, Restrictions).
+ * Intentionally has NO access to AssignmentsTable.
+ */
+function createSecretSantaRepo(docClient, tables) {
+  async function getUserById(userId) {
+    const res = await docClient.send(
+      new GetCommand({
+        TableName: tables.users,
+        Key: { userId },
+      })
+    );
+    return res.Item || null;
+  }
+
+  async function upsertUserProfile({ userId, email, name, city }) {
+    const now = new Date().toISOString();
+    const existing = await getUserById(userId);
+    const item = {
+      userId,
+      email: email || existing?.email || null,
+      name,
+      ...(city ? { city } : existing?.city ? { city: existing.city } : {}),
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    };
+
+    await docClient.send(
+      new PutCommand({
+        TableName: tables.users,
+        Item: item,
+      })
+    );
+    return item;
+  }
+
+  async function getEventById(eventId) {
+    const res = await docClient.send(
+      new GetCommand({
+        TableName: tables.events,
+        Key: { eventId },
+      })
+    );
+    return res.Item || null;
+  }
+
+  async function getEventByInviteCode(inviteCode) {
+    const res = await docClient.send(
+      new QueryCommand({
+        TableName: tables.events,
+        IndexName: 'InviteCodeIndex',
+        KeyConditionExpression: 'inviteCode = :inviteCode',
+        ExpressionAttributeValues: {
+          ':inviteCode': inviteCode,
+        },
+        Limit: 1,
+      })
+    );
+    return res.Items && res.Items.length > 0 ? res.Items[0] : null;
+  }
+
+  async function createEvent({ organizer, input }) {
+    const now = new Date().toISOString();
+    const eventId = crypto.randomUUID();
+    const inviteCode = crypto.randomBytes(6).toString('base64url');
+
+    const eventItem = {
+      eventId,
+      name: input.name,
+      organizerId: organizer.userId,
+      budget: input.budget,
+      currency: input.currency,
+      ...(input.registrationDeadline ? { registrationDeadline: input.registrationDeadline } : {}),
+      ...(input.exchangeDate ? { exchangeDate: input.exchangeDate } : {}),
+      status: 'OPEN',
+      inviteCode,
+      drawVersion: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const transactItems = [
+      {
+        Put: {
+          TableName: tables.events,
+          Item: eventItem,
+          ConditionExpression: 'attribute_not_exists(eventId)',
+        },
+      },
+    ];
+
+    let organizerParticipant = null;
+    if (input.organizerParticipates) {
+      const profile = await getUserById(organizer.userId);
+      const displayName =
+        input.organizerDisplayName || profile?.name || organizer.name || organizer.email || 'Organizer';
+      const city = input.organizerCity || profile?.city;
+
+      organizerParticipant = {
+        eventId,
+        userId: organizer.userId,
+        displayName,
+        ...(city ? { city } : {}),
+        status: 'ACTIVE',
+        wishlist: [],
+        joinedAt: now,
+      };
+
+      transactItems.push({
+        Put: {
+          TableName: tables.participants,
+          Item: organizerParticipant,
+          ConditionExpression: 'attribute_not_exists(eventId) AND attribute_not_exists(userId)',
+        },
+      });
+    }
+
+    await docClient.send(
+      new TransactWriteCommand({
+        TransactItems: transactItems,
+      })
+    );
+
+    return { event: eventItem, participant: organizerParticipant };
+  }
+
+  async function getParticipant(eventId, userId) {
+    const res = await docClient.send(
+      new GetCommand({
+        TableName: tables.participants,
+        Key: { eventId, userId },
+      })
+    );
+    return res.Item || null;
+  }
+
+  async function joinEvent({ event, user, displayName, city }) {
+    const now = new Date().toISOString();
+    const profile = await getUserById(user.userId);
+
+    const participantItem = {
+      eventId: event.eventId,
+      userId: user.userId,
+      displayName: displayName || profile?.name || user.name || user.email || 'Participant',
+      ...(city || profile?.city ? { city: city || profile.city } : {}),
+      status: 'ACTIVE',
+      wishlist: [],
+      joinedAt: now,
+    };
+
+    try {
+      await docClient.send(
+        new PutCommand({
+          TableName: tables.participants,
+          Item: participantItem,
+          ConditionExpression: 'attribute_not_exists(eventId) AND attribute_not_exists(userId)',
+        })
+      );
+    } catch (err) {
+      if (isConditionalFailure(err)) {
+        throw new AppError(409, 'ALREADY_JOINED', 'You are already registered for this event.');
+      }
+      throw err;
+    }
+
+    return participantItem;
+  }
+
+  async function listParticipants(eventId) {
+    const res = await docClient.send(
+      new QueryCommand({
+        TableName: tables.participants,
+        KeyConditionExpression: 'eventId = :eventId',
+        ExpressionAttributeValues: {
+          ':eventId': eventId,
+        },
+      })
+    );
+
+    // Explicitly omit wishlist items so private wishlists are never exposed here.
+    return (res.Items || []).map((p) => ({
+      userId: p.userId,
+      displayName: p.displayName,
+      city: p.city || null,
+      status: p.status,
+      joinedAt: p.joinedAt,
+      hasWishlist: Array.isArray(p.wishlist) && p.wishlist.length > 0,
+    }));
+  }
+
+  async function listUserEvents(userId) {
+    const [participantMemberships, organizedEvents] = await Promise.all([
+      docClient.send(
+        new QueryCommand({
+          TableName: tables.participants,
+          IndexName: 'UserEventsIndex',
+          KeyConditionExpression: 'userId = :userId',
+          ExpressionAttributeValues: { ':userId': userId },
+        })
+      ),
+      docClient.send(
+        new QueryCommand({
+          TableName: tables.events,
+          IndexName: 'OrganizerEventsIndex',
+          KeyConditionExpression: 'organizerId = :organizerId',
+          ExpressionAttributeValues: { ':organizerId': userId },
+        })
+      ),
+    ]);
+
+    const eventMap = new Map();
+    const participationStatusMap = new Map();
+
+    for (const p of participantMemberships.Items || []) {
+      participationStatusMap.set(p.eventId, p.status);
+    }
+
+    for (const ev of organizedEvents.Items || []) {
+      eventMap.set(ev.eventId, ev);
+    }
+
+    const missingEventIds = Array.from(participationStatusMap.keys()).filter((id) => !eventMap.has(id));
+    if (missingEventIds.length > 0) {
+      const fetched = await Promise.all(missingEventIds.map((id) => getEventById(id)));
+      for (const ev of fetched) {
+        if (ev) eventMap.set(ev.eventId, ev);
+      }
+    }
+
+    return Array.from(eventMap.values())
+      .map((ev) => ({
+        ...ev,
+        isOrganizer: ev.organizerId === userId,
+        participantStatus: participationStatusMap.get(ev.eventId) || null,
+      }))
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  }
+
+  async function listRestrictions(eventId) {
+    const res = await docClient.send(
+      new QueryCommand({
+        TableName: tables.restrictions,
+        KeyConditionExpression: 'eventId = :eventId',
+        ExpressionAttributeValues: { ':eventId': eventId },
+      })
+    );
+    return res.Items || [];
+  }
+
+  async function addRestrictions({ eventId, giverId, receiverId, bidirectional }) {
+    const now = new Date().toISOString();
+    const pairs = [{ giverId, receiverId }];
+    if (bidirectional) {
+      pairs.push({ giverId: receiverId, receiverId: giverId });
+    }
+
+    const items = pairs.map((pair) => ({
+      eventId,
+      restrictionId: `${pair.giverId}#${pair.receiverId}`,
+      giverId: pair.giverId,
+      receiverId: pair.receiverId,
+      createdAt: now,
+    }));
+
+    try {
+      await docClient.send(
+        new TransactWriteCommand({
+          TransactItems: items.map((item) => ({
+            Put: {
+              TableName: tables.restrictions,
+              Item: item,
+              ConditionExpression:
+                'attribute_not_exists(eventId) AND attribute_not_exists(restrictionId)',
+            },
+          })),
+        })
+      );
+    } catch (err) {
+      if (isConditionalFailure(err)) {
+        throw new AppError(
+          409,
+          'RESTRICTION_ALREADY_EXISTS',
+          'One or more of the specified exclusion rules already exist.'
+        );
+      }
+      throw err;
+    }
+
+    return items;
+  }
+
+  async function deleteRestriction(eventId, restrictionId) {
+    try {
+      await docClient.send(
+        new DeleteCommand({
+          TableName: tables.restrictions,
+          Key: { eventId, restrictionId },
+          ConditionExpression: 'attribute_exists(eventId) AND attribute_exists(restrictionId)',
+        })
+      );
+    } catch (err) {
+      if (isConditionalFailure(err)) {
+        throw new AppError(404, 'RESTRICTION_NOT_FOUND', 'Exclusion rule not found.');
+      }
+      throw err;
+    }
+  }
+
+  return {
+    getUserById,
+    upsertUserProfile,
+    getEventById,
+    getEventByInviteCode,
+    createEvent,
+    getParticipant,
+    joinEvent,
+    listParticipants,
+    listUserEvents,
+    listRestrictions,
+    addRestrictions,
+    deleteRestriction,
+  };
+}
+
+module.exports = {
+  createSecretSantaRepo,
+};

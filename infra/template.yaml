@@ -100,6 +100,10 @@ Resources:
           AttributeType: S
         - AttributeName: inviteCode
           AttributeType: S
+        - AttributeName: organizerId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
       KeySchema:
         - AttributeName: eventId
           KeyType: HASH
@@ -108,6 +112,14 @@ Resources:
           KeySchema:
             - AttributeName: inviteCode
               KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+        - IndexName: OrganizerEventsIndex
+          KeySchema:
+            - AttributeName: organizerId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
           Projection:
             ProjectionType: ALL
 
