@@ -1,0 +1,397 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Secret Santa, Sorted (HackWinter 2026) - Privacy-preserving serverless backend
+  with Cognito JWT auth, API Gateway HTTP API, DynamoDB, and IAM-isolated Lambdas.
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+    Description: Deployment environment (keeps dev and prod stacks isolated)
+  AllowedOrigin:
+    Type: String
+    Default: http://localhost:5173
+    Description: Frontend origin allowed by API Gateway CORS (set to Amplify URL in prod)
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    CodeUri: ../server/
+    Timeout: 10
+    MemorySize: 256
+    Environment:
+      Variables:
+        NODE_ENV: production
+        APP_ENV: !Ref Environment
+        USERS_TABLE: !Ref UsersTable
+        EVENTS_TABLE: !Ref EventsTable
+        PARTICIPANTS_TABLE: !Ref ParticipantsTable
+        RESTRICTIONS_TABLE: !Ref RestrictionsTable
+
+Resources:
+  # ==========================================================
+  # 1. Authentication (Amazon Cognito)
+  # ==========================================================
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub secret-santa-users-${Environment}
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+      Schema:
+        - Name: email
+          Required: true
+          Mutable: true
+        - Name: name
+          Required: false
+          Mutable: true
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub secret-santa-web-${Environment}
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      PreventUserExistenceErrors: ENABLED
+
+  # ==========================================================
+  # 2. Data Layer (Amazon DynamoDB - 5 Isolated Tables)
+  # ==========================================================
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub SecretSanta-Users-${Environment}
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+
+  EventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub SecretSanta-Events-${Environment}
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: eventId
+          AttributeType: S
+        - AttributeName: inviteCode
+          AttributeType: S
+      KeySchema:
+        - AttributeName: eventId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: InviteCodeIndex
+          KeySchema:
+            - AttributeName: inviteCode
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  ParticipantsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub SecretSanta-Participants-${Environment}
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: eventId
+          AttributeType: S
+        - AttributeName: userId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: eventId
+          KeyType: HASH
+        - AttributeName: userId
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: UserEventsIndex
+          KeySchema:
+            - AttributeName: userId
+              KeyType: HASH
+            - AttributeName: eventId
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  RestrictionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub SecretSanta-Restrictions-${Environment}
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: eventId
+          AttributeType: S
+        - AttributeName: restrictionId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: eventId
+          KeyType: HASH
+        - AttributeName: restrictionId
+          KeyType: RANGE
+
+  # Strictly isolated from CoreApiFunction via IAM
+  AssignmentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub SecretSanta-Assignments-${Environment}
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: eventId
+          AttributeType: S
+        - AttributeName: giverId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: eventId
+          KeyType: HASH
+        - AttributeName: giverId
+          KeyType: RANGE
+
+  # ==========================================================
+  # 3. API Gateway (HTTP API + Cognito JWT Authorizer)
+  # ==========================================================
+  SecretSantaApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Environment
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+      Auth:
+        DefaultAuthorizer: CognitoJwtAuthorizer
+        Authorizers:
+          CognitoJwtAuthorizer:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
+              audience:
+                - !Ref UserPoolClient
+
+  # ==========================================================
+  # 4. IAM-Isolated Lambda Functions
+  # ==========================================================
+  CoreApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub secret-santa-core-api-${Environment}
+      Handler: src/handlers/coreApi.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref UsersTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EventsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ParticipantsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RestrictionsTable
+      Events:
+        GetMe:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /me
+            Method: GET
+        UpdateMe:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /me
+            Method: PUT
+        CreateEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events
+            Method: POST
+        ListEvents:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events
+            Method: GET
+        GetEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}
+            Method: GET
+        GetInvite:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /invites/{inviteCode}
+            Method: GET
+        JoinInvite:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /invites/{inviteCode}/join
+            Method: POST
+        ListParticipants:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}/participants
+            Method: GET
+        GetMyWishlist:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}/my-wishlist
+            Method: GET
+        PutMyWishlist:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}/my-wishlist
+            Method: PUT
+        ListRestrictions:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}/restrictions
+            Method: GET
+        CreateRestriction:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}/restrictions
+            Method: POST
+        DeleteRestriction:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}/restrictions/{restrictionId}
+            Method: DELETE
+
+  DrawFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub secret-santa-draw-${Environment}
+      Handler: src/handlers/drawHandler.handler
+      Environment:
+        Variables:
+          ASSIGNMENTS_TABLE: !Ref AssignmentsTable
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EventsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref ParticipantsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref RestrictionsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentsTable
+      Events:
+        RunDraw:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}/draw
+            Method: POST
+
+  DropoutFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub secret-santa-dropout-${Environment}
+      Handler: src/handlers/dropoutHandler.handler
+      Environment:
+        Variables:
+          ASSIGNMENTS_TABLE: !Ref AssignmentsTable
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EventsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ParticipantsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref RestrictionsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentsTable
+      Events:
+        LeaveEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}/leave
+            Method: POST
+        RemoveParticipant:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}/participants/{userId}
+            Method: DELETE
+
+  MyMatchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub secret-santa-my-match-${Environment}
+      Handler: src/handlers/myMatchHandler.handler
+      Environment:
+        Variables:
+          ASSIGNMENTS_TABLE: !Ref AssignmentsTable
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref EventsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref ParticipantsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref UsersTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref AssignmentsTable
+      Events:
+        GetMyMatch:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}/my-match
+            Method: GET
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway HTTP API endpoint URL
+    Value: !Sub https://${SecretSantaApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}
+  UserPoolId:
+    Description: Cognito User Pool ID
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Description: Cognito App Client ID
+    Value: !Ref UserPoolClient
+  AwsRegion:
+    Description: AWS Region
+    Value: !Ref AWS::Region
