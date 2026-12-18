@@ -25,6 +25,11 @@ const createEventSchema = z
       .trim()
       .min(3, 'Event name must be at least 3 characters.')
       .max(100, 'Event name must be at most 100 characters.'),
+    description: z
+      .string()
+      .trim()
+      .max(500, 'Description must be at most 500 characters.')
+      .optional(),
     budget: z
       .number({ invalid_type_error: 'Budget must be a number.' })
       .positive('Budget must be greater than 0.')

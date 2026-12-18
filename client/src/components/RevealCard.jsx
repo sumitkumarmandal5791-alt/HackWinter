@@ -1,37 +1,38 @@
 import { useState } from 'react';
+import { Calendar, ExternalLink, EyeOff, Gift, MapPin, Sparkles, Wallet } from 'lucide-react';
+import { Alert, Badge, Button, Card } from './common';
+import { formatCurrency, formatShortDate } from '../utils/formatters';
+import styles from './RevealCard.module.css';
 
 /**
- * Tap-to-reveal Secret Santa card.
- * Keeps the assigned recipient hidden by default to prevent accidental shoulder-surfing.
+ * Festive gift-opening reveal interaction.
+ * Recipient details are NOT mounted in the DOM until the user clicks Tap to Reveal.
  */
 export default function RevealCard({ matchData, loading, error, onRetry }) {
   const [revealed, setRevealed] = useState(false);
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-stone-200 bg-white p-6 text-center text-stone-600">
-        Loading your Secret Santa assignment...
-      </div>
+      <Card>
+        <div style={{ textAlign: 'center', padding: '1.5rem', color: 'var(--text-secondary)' }}>
+          Loading your Secret Santa assignment...
+        </div>
+      </Card>
     );
   }
 
   if (error) {
     return (
-      <div
-        role="alert"
-        className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-800 space-y-3"
-      >
-        <p className="font-medium">{error}</p>
-        {onRetry && (
-          <button
-            type="button"
-            onClick={onRetry}
-            className="px-3 py-1.5 rounded-md bg-red-700 text-white text-sm font-medium hover:bg-red-800 cursor-pointer"
-          >
-            Retry
-          </button>
-        )}
-      </div>
+      <Alert tone="error">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+          <span>{error}</span>
+          {onRetry && (
+            <Button variant="secondary" size="sm" onClick={onRetry}>
+              Retry
+            </Button>
+          )}
+        </div>
+      </Alert>
     );
   }
 
@@ -39,86 +40,112 @@ export default function RevealCard({ matchData, loading, error, onRetry }) {
 
   const { event, recipient } = matchData;
   const wishlist = recipient.wishlist || [];
+  const exchangeDate = formatShortDate(event.exchangeDate);
 
   return (
-    <section aria-labelledby="reveal-heading" className="rounded-2xl border border-stone-200 bg-white shadow-sm overflow-hidden">
-      <div className="bg-gradient-to-r from-red-700 to-emerald-800 px-6 py-4 text-white flex items-center justify-between gap-4">
+    <section aria-labelledby="reveal-heading" className={styles.revealCard}>
+      <div className={styles.banner}>
         <div>
-          <h2 id="reveal-heading" className="text-lg font-bold">
+          <h2 id="reveal-heading" className={styles.bannerTitle}>
+            <Sparkles size={18} aria-hidden="true" />
             Your Secret Santa Match
           </h2>
-          <p className="text-xs text-red-100">
-            Budget: {event.currency} {event.budget}
-            {event.exchangeDate ? ` · Exchange: ${new Date(event.exchangeDate).toLocaleDateString()}` : ''}
+          <p className={styles.bannerMeta}>
+            Budget: {formatCurrency(event.budget, event.currency)}
+            {exchangeDate ? ` · Exchange: ${exchangeDate}` : ''}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setRevealed((prev) => !prev)}
+
+        <Button
+          variant={revealed ? 'secondary' : 'festive'}
           aria-expanded={revealed}
-          className="px-4 py-2 rounded-lg bg-white text-red-800 font-semibold text-sm shadow hover:bg-stone-100 transition cursor-pointer"
+          onClick={() => setRevealed((prev) => !prev)}
         >
-          {revealed ? 'Hide Match' : 'Tap to Reveal'}
-        </button>
+          {revealed ? (
+            <>
+              <EyeOff size={16} aria-hidden="true" />
+              Hide Match
+            </>
+          ) : (
+            <>
+              <Gift size={16} aria-hidden="true" />
+              Tap to Reveal
+            </>
+          )}
+        </Button>
       </div>
 
       {!revealed ? (
-        <div className="p-8 text-center space-y-3 bg-stone-50">
-          <div aria-hidden="true" className="text-4xl">
-            🎄
+        <div className={styles.sealedArea}>
+          <div className={styles.giftIconBox}>
+            <Gift size={30} aria-hidden="true" />
           </div>
-          <p className="font-semibold text-stone-800">Your match is sealed for privacy</p>
-          <p className="text-sm text-stone-600 max-w-md mx-auto">
+          <h3 className={styles.sealedTitle}>Your match is sealed for privacy</h3>
+          <p className={styles.sealedText}>
             Make sure nobody is looking over your shoulder, then select{' '}
-            <span className="font-semibold">Tap to Reveal</span> to view who you are gifting and their wishlist.
+            <strong>Tap to Reveal</strong> to unwrap your assigned recipient and view their
+            wishlist.
           </p>
         </div>
       ) : (
-        <div className="p-6 space-y-5 animate-santa-reveal">
-          <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className={styles.revealedArea}>
+          <div className={styles.recipientCard}>
             <div>
-              <p className="text-xs uppercase tracking-wider font-semibold text-emerald-800">
-                You are gifting
-              </p>
-              <p className="text-2xl font-bold text-stone-900 mt-0.5">{recipient.displayName}</p>
+              <div className={styles.eyebrow}>You are gifting</div>
+              <div className={styles.recipientName}>{recipient.displayName}</div>
             </div>
-            {recipient.city && (
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-emerald-300 text-emerald-900">
-                City: {recipient.city}
-              </span>
-            )}
+
+            <div className={styles.metaPills}>
+              {recipient.city && (
+                <Badge tone="forest">
+                  <MapPin size={12} aria-hidden="true" />
+                  {recipient.city}
+                </Badge>
+              )}
+              <Badge tone="gold">
+                <Wallet size={12} aria-hidden="true" />
+                {formatCurrency(event.budget, event.currency)}
+              </Badge>
+              {exchangeDate && (
+                <Badge tone="neutral">
+                  <Calendar size={12} aria-hidden="true" />
+                  {exchangeDate}
+                </Badge>
+              )}
+            </div>
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold text-stone-800 mb-2">
+            <h3 className={styles.wishlistHeading}>
               {recipient.displayName}&apos;s Private Wishlist
             </h3>
             {wishlist.length === 0 ? (
-              <p className="text-sm text-stone-500 italic bg-stone-50 rounded-lg p-4 border border-stone-200">
-                No wishlist items added yet. Check back later or choose a thoughtful gift within {event.currency}{' '}
-                {event.budget}.
-              </p>
+              <Alert tone="info">
+                No wishlist items added yet. Check back soon or pick a thoughtful gift within{' '}
+                {formatCurrency(event.budget, event.currency)}.
+              </Alert>
             ) : (
-              <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200">
+              <ul className={styles.wishlist}>
                 {wishlist.map((item, idx) => (
-                  <li key={`${item.title}-${idx}`} className="p-4 flex items-start justify-between gap-4">
-                    <div className="space-y-1">
-                      <p className="font-medium text-stone-900">{item.title}</p>
-                      {item.note && <p className="text-sm text-stone-600">{item.note}</p>}
+                  <li key={`${item.title}-${idx}`} className={styles.wishRow}>
+                    <div>
+                      <div className={styles.wishTitle}>{item.title}</div>
+                      {item.note && <p className={styles.wishNote}>{item.note}</p>}
                       {item.url && (
                         <a
                           href={item.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-block text-xs font-medium text-red-700 hover:underline"
+                          className={styles.wishLink}
                         >
-                          View reference link →
+                          View reference link
+                          <ExternalLink size={12} aria-hidden="true" />
                         </a>
                       )}
                     </div>
                     {item.priceHint !== undefined && (
-                      <span className="shrink-0 text-xs font-semibold bg-stone-100 text-stone-700 px-2.5 py-1 rounded-md">
-                        ~{event.currency} {item.priceHint}
+                      <span className={styles.priceBadge}>
+                        ~{formatCurrency(item.priceHint, event.currency)}
                       </span>
                     )}
                   </li>

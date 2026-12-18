@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { ArrowRight, Ban, Trash2 } from 'lucide-react';
+import { Alert, Button, Card, CardDescription, CardHeader, CardTitle, EmptyState, Input } from './common';
+import styles from './RestrictionManager.module.css';
 
 /**
  * Organizer-only exclusion manager (active while event status is OPEN).
@@ -45,107 +48,105 @@ export default function RestrictionManager({
   }
 
   return (
-    <section aria-labelledby="exclusions-heading" className="rounded-xl border border-stone-200 bg-white p-6 space-y-4">
-      <div>
-        <h2 id="exclusions-heading" className="text-lg font-bold text-stone-900">
-          Exclusion Rules
-        </h2>
-        <p className="text-sm text-stone-600">
-          Prevent specific pairs (such as couples, siblings, or last year&apos;s match) from drawing each other.
-        </p>
-      </div>
+    <Card as="section" aria-labelledby="exclusions-heading">
+      <CardHeader>
+        <div>
+          <CardTitle id="exclusions-heading">Exclusion Rules</CardTitle>
+          <CardDescription>
+            Prevent specific pairs (such as couples, siblings, or last year&apos;s match) from drawing each other.
+          </CardDescription>
+        </div>
+      </CardHeader>
 
       {error && (
-        <div role="alert" className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800">
-          {error}
+        <div style={{ marginBottom: '0.9rem' }}>
+          <Alert tone="error">{error}</Alert>
         </div>
       )}
 
       {!locked && (
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end bg-stone-50 p-4 rounded-lg border border-stone-200">
-          <div>
-            <label htmlFor="ex-giver" className="block text-xs font-semibold text-stone-700 mb-1">
-              Person A
-            </label>
-            <select
-              id="ex-giver"
-              value={giverId}
-              onChange={(e) => setGiverId(e.target.value)}
-              className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm"
-            >
-              <option value="">Select participant...</option>
-              {activeParticipants.map((p) => (
-                <option key={p.userId} value={p.userId}>
-                  {p.displayName}
-                </option>
-              ))}
-            </select>
-          </div>
+        <form onSubmit={handleSubmit} className={styles.formGrid}>
+          <Input
+            id="ex-giver"
+            as="select"
+            label="Person A"
+            value={giverId}
+            onChange={(e) => setGiverId(e.target.value)}
+          >
+            <option value="">Select participant...</option>
+            {activeParticipants.map((p) => (
+              <option key={p.userId} value={p.userId}>
+                {p.displayName}
+              </option>
+            ))}
+          </Input>
 
-          <div>
-            <label htmlFor="ex-receiver" className="block text-xs font-semibold text-stone-700 mb-1">
-              Cannot Gift Person B
-            </label>
-            <select
-              id="ex-receiver"
-              value={receiverId}
-              onChange={(e) => setReceiverId(e.target.value)}
-              className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm"
-            >
-              <option value="">Select participant...</option>
-              {activeParticipants.map((p) => (
-                <option key={p.userId} value={p.userId}>
-                  {p.displayName}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Input
+            id="ex-receiver"
+            as="select"
+            label="Cannot Gift Person B"
+            value={receiverId}
+            onChange={(e) => setReceiverId(e.target.value)}
+          >
+            <option value="">Select participant...</option>
+            {activeParticipants.map((p) => (
+              <option key={p.userId} value={p.userId}>
+                {p.displayName}
+              </option>
+            ))}
+          </Input>
 
-          <div className="flex flex-col gap-2">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-stone-700">
+          <div className={styles.submitCol}>
+            <label className={styles.checkboxRow}>
               <input
                 type="checkbox"
                 checked={bidirectional}
                 onChange={(e) => setBidirectional(e.target.checked)}
-                className="rounded border-stone-300 text-red-700"
               />
-              Mutual (A ↔ B)
+              <span>Mutual (A ↔ B)</span>
             </label>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-4 py-2 rounded-lg bg-stone-900 text-white text-sm font-semibold hover:bg-stone-800 disabled:opacity-50 cursor-pointer"
-            >
-              {submitting ? 'Adding...' : 'Add Exclusion'}
-            </button>
+            <Button type="submit" loading={submitting}>
+              Add Exclusion
+            </Button>
           </div>
         </form>
       )}
 
       {restrictions.length === 0 ? (
-        <p className="text-sm text-stone-500">No exclusion rules configured yet.</p>
+        <EmptyState
+          icon={Ban}
+          title="No exclusion rules yet"
+          description={
+            locked
+              ? 'Exclusions are locked because the draw has already run.'
+              : 'Add rules above if certain people must not be paired.'
+          }
+        />
       ) : (
-        <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200">
+        <ul className={styles.list}>
           {restrictions.map((rule) => (
-            <li key={rule.restrictionId} className="px-4 py-2.5 flex items-center justify-between text-sm">
-              <span>
-                <strong className="text-stone-900">{nameById.get(rule.giverId) || rule.giverId}</strong>
-                <span className="text-stone-500 mx-2">cannot gift</span>
-                <strong className="text-stone-900">{nameById.get(rule.receiverId) || rule.receiverId}</strong>
+            <li key={rule.restrictionId} className={styles.row}>
+              <span className={styles.ruleText}>
+                <strong>{nameById.get(rule.giverId) || rule.giverId}</strong>
+                <ArrowRight size={14} className={styles.muted} aria-hidden="true" />
+                <span className={styles.muted}>cannot gift</span>
+                <strong>{nameById.get(rule.receiverId) || rule.receiverId}</strong>
               </span>
               {!locked && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Remove exclusion rule"
                   onClick={() => onDelete(rule.restrictionId)}
-                  className="text-xs font-medium text-red-700 hover:underline cursor-pointer"
                 >
+                  <Trash2 size={14} aria-hidden="true" />
                   Remove
-                </button>
+                </Button>
               )}
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

@@ -1,0 +1,42 @@
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-size: 0.88rem;
+}
+
+.icon {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.content {
+  flex: 1;
+}
+
+.info {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.success {
+  background-color: var(--color-forest-tint);
+  border-color: rgba(27, 67, 50, 0.22);
+  color: var(--color-forest);
+}
+
+.warning {
+  background-color: var(--color-gold-tint);
+  border-color: rgba(182, 141, 27, 0.3);
+  color: #6B5006;
+}
+
+.error {
+  background-color: var(--color-red-tint);
+  border-color: rgba(166, 38, 57, 0.26);
+  color: var(--color-red);
+}

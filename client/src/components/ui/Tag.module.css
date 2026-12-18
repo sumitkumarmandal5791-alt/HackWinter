@@ -1,0 +1,45 @@
+.tag {
+  position: relative;
+  padding: 1.35rem 1.35rem 1.25rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-tag);
+  box-shadow: var(--shadow-paper);
+}
+
+.paper {
+  background-color: var(--bg-paper);
+}
+
+.kraft {
+  background-color: var(--surface-kraft);
+}
+
+.withHole {
+  padding-top: 2.15rem;
+}
+
+.eyeletRow {
+  position: absolute;
+  top: 0.65rem;
+  left: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  pointer-events: none;
+}
+
+.eyelet {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: var(--bg-paper);
+  border: 2px solid var(--brass);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.twine {
+  width: 34px;
+  height: 2px;
+  border-top: 2px dashed var(--brass);
+  opacity: 0.9;
+}

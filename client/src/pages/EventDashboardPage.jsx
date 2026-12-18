@@ -1,9 +1,32 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Calendar,
+  Check,
+  Copy,
+  LogOut,
+  Shuffle,
+  Users,
+  Wallet,
+} from 'lucide-react';
 import { api } from '../api/apiClient';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  Modal,
+} from '../components/common';
 import RevealCard from '../components/RevealCard';
 import WishlistPanel from '../components/WishlistPanel';
 import RestrictionManager from '../components/RestrictionManager';
+import { formatCurrency, formatDateTime, statusBadgeTone } from '../utils/formatters';
+import styles from './EventDashboardPage.module.css';
 
 export default function EventDashboardPage() {
   const { eventId } = useParams();
@@ -21,8 +44,9 @@ export default function EventDashboardPage() {
   const [copied, setCopied] = useState(false);
   const [runningDraw, setRunningDraw] = useState(false);
 
-  // Confirmation modal state for organizer-forced redraw after dropout
   const [pendingRedrawUserId, setPendingRedrawUserId] = useState(null);
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -82,7 +106,7 @@ export default function EventDashboardPage() {
     setRunningDraw(true);
     try {
       const res = await api.runDraw(eventId);
-      setActionMsg(`Draw completed for ${res.participantCount} participants!`);
+      setActionMsg(`Draw generated cleanly for ${res.participantCount} participants.`);
       await loadAll();
     } catch (err) {
       setError(err.message || 'Draw failed.');
@@ -94,12 +118,17 @@ export default function EventDashboardPage() {
   async function handleLeaveEvent() {
     setError('');
     setActionMsg('');
+    setLeaving(true);
     try {
       const res = await api.leaveEvent(eventId, false);
-      setActionMsg(`You left the event (${res.action}).`);
+      setLeaveConfirmOpen(false);
+      setActionMsg(`You left this event (${res.strategy}).`);
       await loadAll();
     } catch (err) {
+      setLeaveConfirmOpen(false);
       setError(err.message || 'Could not leave event.');
+    } finally {
+      setLeaving(false);
     }
   }
 
@@ -121,15 +150,11 @@ export default function EventDashboardPage() {
   }
 
   if (loading) {
-    return <div className="text-center py-12 text-stone-500">Loading event dashboard...</div>;
+    return <div className={styles.loading}>Loading event dashboard...</div>;
   }
 
   if (error && !dashboard) {
-    return (
-      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-800">
-        {error}
-      </div>
-    );
+    return <Alert tone="error">{error}</Alert>;
   }
 
   const { event, isOrganizer, myParticipation, participants } = dashboard;
@@ -137,96 +162,79 @@ export default function EventDashboardPage() {
   const inviteLink = `${window.location.origin}/join/${event.inviteCode}`;
 
   return (
-    <div className="space-y-6">
-      {/* Event Header */}
-      <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className={styles.page}>
+      <div>
+        <Link to="/events" className={styles.backLink}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back to My Events
+        </Link>
+      </div>
+
+      {/* Event Summary Card */}
+      <Card as="section">
+        <div className={styles.headerRow}>
           <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-bold text-stone-900">{event.name}</h1>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-800">
-                {event.status}
-              </span>
+            <div className={styles.titleRow}>
+              <h1 className={styles.title}>{event.name}</h1>
+              <Badge tone={statusBadgeTone(event.status)}>{event.status}</Badge>
+              {isOrganizer && <Badge tone="forest">Organizer</Badge>}
             </div>
-            <p className="text-sm text-stone-600 mt-1">
-              Budget: {event.currency} {event.budget} · Active participants: {activeCount}
-              {event.exchangeDate ? ` · Exchange: ${new Date(event.exchangeDate).toLocaleDateString()}` : ''}
-            </p>
+            {event.description && <p className={styles.description}>{event.description}</p>}
+
+            <div className={styles.metaStrip}>
+              <span className={styles.metaItem}>
+                <Wallet size={15} aria-hidden="true" />
+                Budget:{' '}
+                <span className={styles.mono}>
+                  {formatCurrency(event.budget, event.currency)}
+                </span>
+              </span>
+              <span className={styles.metaItem}>
+                <Users size={15} aria-hidden="true" />
+                {activeCount} active participant{activeCount === 1 ? '' : 's'}
+              </span>
+              {event.registrationDeadline && (
+                <span className={styles.metaItem}>
+                  <Calendar size={15} aria-hidden="true" />
+                  Closes {formatDateTime(event.registrationDeadline)}
+                </span>
+              )}
+              {event.exchangeDate && (
+                <span className={styles.metaItem}>
+                  <Calendar size={15} aria-hidden="true" />
+                  Exchange {formatDateTime(event.exchangeDate)}
+                </span>
+              )}
+            </div>
           </div>
 
           {isOrganizer && event.status === 'OPEN' && (
-            <button
-              type="button"
+            <Button
+              variant="festive"
+              loading={runningDraw}
+              disabled={activeCount < 3}
               onClick={handleRunDraw}
-              disabled={runningDraw || activeCount < 3}
-              className="px-5 py-2.5 rounded-lg bg-red-700 text-white text-sm font-semibold hover:bg-red-800 disabled:opacity-50 cursor-pointer"
             >
-              {runningDraw ? 'Running Draw...' : 'Run Secret Santa Draw'}
-            </button>
+              <Shuffle size={16} aria-hidden="true" />
+              Run Secret Santa Draw
+            </Button>
           )}
         </div>
 
-        {event.status === 'OPEN' && (
-          <div className="flex flex-wrap items-center gap-2 bg-stone-50 border border-stone-200 rounded-lg p-3">
-            <span className="text-xs font-semibold text-stone-700">Invite link:</span>
-            <code className="text-xs text-stone-700 break-all flex-1">{inviteLink}</code>
-            <button
-              type="button"
-              onClick={handleCopyInvite}
-              className="px-3 py-1 rounded-md bg-stone-900 text-white text-xs font-medium hover:bg-stone-800 cursor-pointer"
-            >
-              {copied ? 'Copied!' : 'Copy Link'}
-            </button>
-          </div>
-        )}
-
-        {event.lastRematchedAt && event.status === 'DRAWN' && (
-          <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">
-            Assignments were adjusted after a participant withdrawal on{' '}
-            {new Date(event.lastRematchedAt).toLocaleString()}. Check your Secret Santa card below for your current match.
-          </div>
-        )}
-
-        {error && (
-          <div role="alert" className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800">
-            {error}
-          </div>
-        )}
-        {actionMsg && (
-          <div role="status" className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-800">
-            {actionMsg}
-          </div>
-        )}
-      </section>
-
-      {/* Redraw Confirmation Prompt */}
-      {pendingRedrawUserId && (
-        <div role="alertdialog" aria-modal="true" className="rounded-xl border-2 border-amber-400 bg-amber-50 p-5 space-y-3">
-          <h2 className="font-bold text-amber-950">Full Redraw Confirmation Required</h2>
-          <p className="text-sm text-amber-900">
-            Removing this participant cannot be repaired locally without violating exclusion rules.
-            Confirming will re-draw assignments for all remaining active participants.
-          </p>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => handleRemoveParticipant(pendingRedrawUserId, true)}
-              className="px-4 py-2 rounded-lg bg-red-700 text-white text-sm font-semibold hover:bg-red-800 cursor-pointer"
-            >
-              Confirm Full Redraw
-            </button>
-            <button
-              type="button"
-              onClick={() => setPendingRedrawUserId(null)}
-              className="px-4 py-2 rounded-lg bg-white border border-stone-300 text-stone-700 text-sm font-medium cursor-pointer"
-            >
-              Cancel
-            </button>
-          </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '1rem' }}>
+          {event.lastRematchedAt && event.status === 'DRAWN' && (
+            <Alert tone="info">
+              Assignments were adjusted after a participant withdrawal on{' '}
+              {formatDateTime(event.lastRematchedAt)}. Open your match card below to confirm your
+              current recipient.
+            </Alert>
+          )}
+          {error && <Alert tone="error">{error}</Alert>}
+          {actionMsg && <Alert tone="success">{actionMsg}</Alert>}
         </div>
-      )}
+      </Card>
 
-      {/* Secret Santa Match Reveal */}
+      {/* Secret Santa Reveal (prominent when DRAWN/COMPLETED) */}
       {myParticipation?.status === 'ACTIVE' && event.status !== 'OPEN' && (
         <RevealCard
           matchData={matchData}
@@ -236,85 +244,178 @@ export default function EventDashboardPage() {
         />
       )}
 
-      {/* Private Wishlist */}
-      {myParticipation && (
-        <WishlistPanel
-          initialItems={wishlistItems}
-          disabled={event.status === 'COMPLETED' || myParticipation.status !== 'ACTIVE'}
-          onSave={async (items) => {
-            const res = await api.updateMyWishlist(eventId, items);
-            setWishlistItems(res.items || []);
-            await loadAll();
-          }}
-        />
-      )}
+      {/* Two-Column Workspace */}
+      <div className={styles.layoutGrid}>
+        <div className={styles.mainCol}>
+          {myParticipation && (
+            <WishlistPanel
+              initialItems={wishlistItems}
+              disabled={event.status === 'COMPLETED' || myParticipation.status !== 'ACTIVE'}
+              onSave={async (items) => {
+                const res = await api.updateMyWishlist(eventId, items);
+                setWishlistItems(res.items || []);
+                await loadAll();
+              }}
+            />
+          )}
 
-      {/* Participants List */}
-      <section aria-labelledby="participants-heading" className="rounded-xl border border-stone-200 bg-white p-6 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 id="participants-heading" className="text-lg font-bold text-stone-900">
-            Participants ({activeCount} active)
-          </h2>
-          {myParticipation?.status === 'ACTIVE' && event.status !== 'COMPLETED' && (
-            <button
-              type="button"
-              onClick={handleLeaveEvent}
-              className="text-xs font-semibold text-red-700 hover:underline cursor-pointer"
-            >
-              Leave Event
-            </button>
+          {isOrganizer && (
+            <RestrictionManager
+              participants={participants}
+              restrictions={restrictions}
+              locked={event.status !== 'OPEN'}
+              onAdd={async (rule) => {
+                await api.createRestriction(eventId, rule);
+                const r = await api.listRestrictions(eventId);
+                setRestrictions(r.restrictions || []);
+              }}
+              onDelete={async (restrictionId) => {
+                await api.deleteRestriction(eventId, restrictionId);
+                setRestrictions((prev) => prev.filter((r) => r.restrictionId !== restrictionId));
+              }}
+            />
           )}
         </div>
 
-        <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200">
-          {participants.map((p) => (
-            <li key={p.userId} className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
-              <div className="flex items-center gap-2.5">
-                <span className="font-medium text-stone-900">{p.displayName}</span>
-                {p.city && <span className="text-xs text-stone-500">({p.city})</span>}
-                {p.status === 'DROPPED' && (
-                  <span className="px-2 py-0.5 rounded bg-stone-200 text-stone-700 text-xs">
-                    Withdrawn
-                  </span>
-                )}
-                {p.status === 'ACTIVE' && p.hasWishlist && (
-                  <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-xs">
-                    Wishlist ready
-                  </span>
-                )}
+        <div className={styles.sideCol}>
+          {event.status === 'OPEN' && (
+            <Card as="section">
+              <CardHeader>
+                <div>
+                  <CardTitle>Invite Participants</CardTitle>
+                  <CardDescription>
+                    Share this code or link so friends can join before the draw.
+                  </CardDescription>
+                </div>
+              </CardHeader>
+
+              <div className={styles.inviteBox}>
+                <div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                    Invitation Code
+                  </div>
+                  <div className={styles.inviteCode}>{event.inviteCode}</div>
+                </div>
+                <div className={styles.inviteUrl}>{inviteLink}</div>
+                <div>
+                  <Button variant="secondary" size="sm" onClick={handleCopyInvite}>
+                    {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                    {copied ? 'Link Copied' : 'Copy Invite Link'}
+                  </Button>
+                </div>
               </div>
 
-              {isOrganizer && p.status === 'ACTIVE' && event.status !== 'COMPLETED' && (
-                <button
-                  type="button"
-                  onClick={() => handleRemoveParticipant(p.userId, false)}
-                  className="text-xs font-medium text-red-700 hover:underline cursor-pointer"
-                >
-                  Remove
-                </button>
+              {isOrganizer && activeCount < 3 && (
+                <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.75rem' }}>
+                  At least 3 active participants are needed to run the draw ({3 - activeCount} more
+                  to go).
+                </p>
               )}
-            </li>
-          ))}
-        </ul>
-      </section>
+            </Card>
+          )}
 
-      {/* Organizer Exclusions */}
-      {isOrganizer && (
-        <RestrictionManager
-          participants={participants}
-          restrictions={restrictions}
-          locked={event.status !== 'OPEN'}
-          onAdd={async (rule) => {
-            await api.createRestriction(eventId, rule);
-            const r = await api.listRestrictions(eventId);
-            setRestrictions(r.restrictions || []);
-          }}
-          onDelete={async (restrictionId) => {
-            await api.deleteRestriction(eventId, restrictionId);
-            setRestrictions((prev) => prev.filter((r) => r.restrictionId !== restrictionId));
-          }}
-        />
-      )}
+          <Card as="section" aria-labelledby="participants-heading">
+            <CardHeader>
+              <div>
+                <CardTitle id="participants-heading">
+                  Participants ({activeCount} active)
+                </CardTitle>
+                <CardDescription>
+                  Individual wishlist items and assignments remain private.
+                </CardDescription>
+              </div>
+              {myParticipation?.status === 'ACTIVE' && event.status !== 'COMPLETED' && (
+                <Button variant="ghost" size="sm" onClick={() => setLeaveConfirmOpen(true)}>
+                  <LogOut size={14} aria-hidden="true" />
+                  Leave
+                </Button>
+              )}
+            </CardHeader>
+
+            {participants.length === 0 ? (
+              <EmptyState
+                icon={Users}
+                title="No participants yet"
+                description="Share the invite link above so people can join."
+              />
+            ) : (
+              <ul className={styles.roster}>
+                {participants.map((p) => (
+                  <li key={p.userId} className={styles.rosterRow}>
+                    <div className={styles.memberInfo}>
+                      <span className={styles.memberName}>{p.displayName}</span>
+                      {p.city && <span className={styles.memberCity}>({p.city})</span>}
+                      {p.status === 'DROPPED' && <Badge tone="red">Withdrawn</Badge>}
+                      {p.status === 'ACTIVE' && p.hasWishlist && (
+                        <Badge tone="forest">Wishlist ready</Badge>
+                      )}
+                    </div>
+
+                    {isOrganizer && p.status === 'ACTIVE' && event.status !== 'COMPLETED' && (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => handleRemoveParticipant(p.userId, false)}
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+      </div>
+
+      {/* Organizer Full Redraw Confirmation Modal */}
+      <Modal
+        open={Boolean(pendingRedrawUserId)}
+        title="Full Redraw Confirmation Required"
+        onClose={() => setPendingRedrawUserId(null)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setPendingRedrawUserId(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="festive"
+              onClick={() => handleRemoveParticipant(pendingRedrawUserId, true)}
+            >
+              Confirm Full Redraw
+            </Button>
+          </>
+        }
+      >
+        <p style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
+          Removing this participant cannot be repaired locally without violating an exclusion rule.
+          Confirming will generate new Secret Santa assignments for all remaining active
+          participants.
+        </p>
+      </Modal>
+
+      {/* Self-Withdrawal Confirmation Modal */}
+      <Modal
+        open={leaveConfirmOpen}
+        title="Leave Secret Santa Event?"
+        onClose={() => setLeaveConfirmOpen(false)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setLeaveConfirmOpen(false)}>
+              Stay in Event
+            </Button>
+            <Button variant="danger" loading={leaving} onClick={handleLeaveEvent}>
+              Confirm Leave
+            </Button>
+          </>
+        }
+      >
+        <p style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
+          {event.status === 'DRAWN'
+            ? 'Because the draw has already run, leaving will trigger controlled rematching so your Secret Santa recipient still receives a gift.'
+            : 'You will be marked as withdrawn from this event before the draw.'}
+        </p>
+      </Modal>
     </div>
   );
 }

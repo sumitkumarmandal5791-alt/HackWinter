@@ -1,7 +1,37 @@
 import { useEffect, useState } from 'react';
+import { ExternalLink, Gift, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
+import { Alert, Button, Card, CardDescription, CardHeader, CardTitle, EmptyState, Input } from './common';
+import styles from './WishlistPanel.module.css';
+
+function validateItem({ title, note, priceHint, url }) {
+  const cleanTitle = title.trim();
+  if (!cleanTitle) return { error: 'Please enter a gift title.' };
+
+  const cleanUrl = url.trim();
+  if (cleanUrl && !/^https?:\/\/.+/i.test(cleanUrl)) {
+    return { error: 'Reference link must start with http:// or https://' };
+  }
+
+  let parsedPrice;
+  if (String(priceHint).trim() !== '') {
+    parsedPrice = Number(priceHint);
+    if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      return { error: 'Price hint must be a non-negative number.' };
+    }
+  }
+
+  return {
+    item: {
+      title: cleanTitle,
+      ...(note.trim() ? { note: note.trim() } : {}),
+      ...(parsedPrice !== undefined ? { priceHint: parsedPrice } : {}),
+      ...(cleanUrl ? { url: cleanUrl } : {}),
+    },
+  };
+}
 
 /**
- * Private wishlist editor for the current participant only.
+ * Private wishlist editor (Add, Edit, Remove) for the current participant only.
  */
 export default function WishlistPanel({ initialItems = [], disabled = false, onSave }) {
   const [items, setItems] = useState(initialItems);
@@ -9,6 +39,11 @@ export default function WishlistPanel({ initialItems = [], disabled = false, onS
   const [note, setNote] = useState('');
   const [priceHint, setPriceHint] = useState('');
   const [url, setUrl] = useState('');
+
+  // Inline editing state
+  const [editingIndex, setEditingIndex] = useState(null);
+  const [editDraft, setEditDraft] = useState({ title: '', note: '', priceHint: '', url: '' });
+
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [savedMsg, setSavedMsg] = useState('');
@@ -22,47 +57,52 @@ export default function WishlistPanel({ initialItems = [], disabled = false, onS
     setError('');
     setSavedMsg('');
 
-    const cleanTitle = title.trim();
-    if (!cleanTitle) {
-      setError('Please enter a gift title.');
-      return;
-    }
     if (items.length >= 20) {
       setError('You can add up to 20 wishlist items.');
       return;
     }
 
-    const cleanUrl = url.trim();
-    if (cleanUrl && !/^https?:\/\/.+/i.test(cleanUrl)) {
-      setError('Reference link must start with http:// or https://');
+    const result = validateItem({ title, note, priceHint, url });
+    if (result.error) {
+      setError(result.error);
       return;
     }
 
-    let parsedPrice;
-    if (priceHint.trim() !== '') {
-      parsedPrice = Number(priceHint);
-      if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
-        setError('Price hint must be a non-negative number.');
-        return;
-      }
-    }
-
-    const nextItem = {
-      title: cleanTitle,
-      ...(note.trim() ? { note: note.trim() } : {}),
-      ...(parsedPrice !== undefined ? { priceHint: parsedPrice } : {}),
-      ...(cleanUrl ? { url: cleanUrl } : {}),
-    };
-
-    setItems((prev) => [...prev, nextItem]);
+    setItems((prev) => [...prev, result.item]);
     setTitle('');
     setNote('');
     setPriceHint('');
     setUrl('');
   }
 
+  function startEdit(index) {
+    const target = items[index];
+    setError('');
+    setSavedMsg('');
+    setEditingIndex(index);
+    setEditDraft({
+      title: target.title || '',
+      note: target.note || '',
+      priceHint: target.priceHint !== undefined ? String(target.priceHint) : '',
+      url: target.url || '',
+    });
+  }
+
+  function handleSaveEdit(e) {
+    e.preventDefault();
+    setError('');
+    const result = validateItem(editDraft);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    setItems((prev) => prev.map((it, idx) => (idx === editingIndex ? result.item : it)));
+    setEditingIndex(null);
+  }
+
   function handleRemove(index) {
     setSavedMsg('');
+    if (editingIndex === index) setEditingIndex(null);
     setItems((prev) => prev.filter((_, i) => i !== index));
   }
 
@@ -81,151 +121,187 @@ export default function WishlistPanel({ initialItems = [], disabled = false, onS
   }
 
   return (
-    <section aria-labelledby="wishlist-heading" className="rounded-xl border border-stone-200 bg-white p-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <Card as="section" aria-labelledby="wishlist-heading">
+      <CardHeader>
         <div>
-          <h2 id="wishlist-heading" className="text-lg font-bold text-stone-900">
-            My Private Wishlist
-          </h2>
-          <p className="text-sm text-stone-600">
-            Hidden from other participants and the organizer. Revealed only to your Secret Santa after the draw.
-          </p>
+          <CardTitle id="wishlist-heading">My Private Wishlist</CardTitle>
+          <CardDescription>
+            Hidden from the organizer and other members. Visible only to your Secret Santa after the draw.
+          </CardDescription>
         </div>
         {!disabled && (
-          <button
-            type="button"
-            onClick={handlePersist}
-            disabled={saving}
-            className="px-4 py-2 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
-          >
-            {saving ? 'Saving...' : 'Save Wishlist'}
-          </button>
+          <Button onClick={handlePersist} loading={saving}>
+            <Save size={15} aria-hidden="true" />
+            Save Wishlist
+          </Button>
         )}
+      </CardHeader>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1rem' }}>
+        {error && <Alert tone="error">{error}</Alert>}
+        {savedMsg && <Alert tone="success">{savedMsg}</Alert>}
       </div>
 
-      {error && (
-        <div role="alert" className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800">
-          {error}
-        </div>
-      )}
-      {savedMsg && (
-        <div role="status" className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-800">
-          {savedMsg}
-        </div>
-      )}
-
       {!disabled && (
-        <form onSubmit={handleAddItem} className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-stone-50 p-4 rounded-lg border border-stone-200">
-          <div className="sm:col-span-2">
-            <label htmlFor="wl-title" className="block text-xs font-semibold text-stone-700 mb-1">
-              Gift Idea *
-            </label>
-            <input
+        <form onSubmit={handleAddItem} className={styles.formBox}>
+          <div className={styles.fullSpan}>
+            <Input
               id="wl-title"
+              label="Gift Idea *"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Pour-over coffee kettle"
               maxLength={120}
-              className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
             />
           </div>
 
-          <div>
-            <label htmlFor="wl-price" className="block text-xs font-semibold text-stone-700 mb-1">
-              Approx. Price (optional)
-            </label>
-            <input
-              id="wl-price"
-              type="number"
-              min="0"
-              step="1"
-              value={priceHint}
-              onChange={(e) => setPriceHint(e.target.value)}
-              placeholder="450"
-              className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
-            />
-          </div>
+          <Input
+            id="wl-price"
+            label="Approx. Price (optional)"
+            type="number"
+            min="0"
+            step="1"
+            value={priceHint}
+            onChange={(e) => setPriceHint(e.target.value)}
+            placeholder="450"
+          />
 
-          <div>
-            <label htmlFor="wl-url" className="block text-xs font-semibold text-stone-700 mb-1">
-              Reference URL (optional)
-            </label>
-            <input
-              id="wl-url"
-              type="url"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://..."
-              className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
-            />
-          </div>
+          <Input
+            id="wl-url"
+            label="Reference URL (optional)"
+            type="url"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://..."
+          />
 
-          <div className="sm:col-span-2">
-            <label htmlFor="wl-note" className="block text-xs font-semibold text-stone-700 mb-1">
-              Size / Color / Preference Note (optional)
-            </label>
-            <input
+          <div className={styles.fullSpan}>
+            <Input
               id="wl-note"
+              label="Size / Color / Preference Note (optional)"
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="e.g. Matte black or medium size"
               maxLength={300}
-              className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
             />
           </div>
 
-          <div className="sm:col-span-2 flex justify-end">
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg bg-stone-900 text-white text-sm font-medium hover:bg-stone-800 cursor-pointer"
-            >
-              + Add Item to List
-            </button>
+          <div className={`${styles.fullSpan} ${styles.formActions}`}>
+            <Button type="submit" variant="secondary">
+              <Plus size={16} aria-hidden="true" />
+              Add Item to List
+            </Button>
           </div>
         </form>
       )}
 
       {items.length === 0 ? (
-        <p className="text-sm text-stone-500 text-center py-4">
-          Your wishlist is empty. Add items above and click &ldquo;Save Wishlist&rdquo;.
-        </p>
+        <EmptyState
+          icon={Gift}
+          title="Your wishlist is empty"
+          description="Add gift ideas above and click Save Wishlist so your Secret Santa knows what you'd enjoy."
+        />
       ) : (
-        <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200">
+        <ul className={styles.list}>
           {items.map((item, index) => (
-            <li key={`${item.title}-${index}`} className="p-3.5 flex items-start justify-between gap-3">
-              <div>
-                <p className="font-medium text-stone-900">{item.title}</p>
-                {item.note && <p className="text-xs text-stone-600 mt-0.5">{item.note}</p>}
-                <div className="flex items-center gap-3 mt-1 text-xs text-stone-500">
-                  {item.priceHint !== undefined && <span>~{item.priceHint}</span>}
-                  {item.url && (
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-red-700 hover:underline"
+            <li key={`${item.title}-${index}`} className={styles.item}>
+              {editingIndex === index ? (
+                <form onSubmit={handleSaveEdit} className={styles.editForm}>
+                  <Input
+                    id={`edit-title-${index}`}
+                    label="Gift Title *"
+                    value={editDraft.title}
+                    onChange={(e) => setEditDraft((d) => ({ ...d, title: e.target.value }))}
+                  />
+                  <div className={styles.editGrid}>
+                    <Input
+                      id={`edit-price-${index}`}
+                      label="Approx. Price"
+                      type="number"
+                      min="0"
+                      value={editDraft.priceHint}
+                      onChange={(e) => setEditDraft((d) => ({ ...d, priceHint: e.target.value }))}
+                    />
+                    <Input
+                      id={`edit-url-${index}`}
+                      label="Reference URL"
+                      type="url"
+                      value={editDraft.url}
+                      onChange={(e) => setEditDraft((d) => ({ ...d, url: e.target.value }))}
+                    />
+                  </div>
+                  <Input
+                    id={`edit-note-${index}`}
+                    label="Note"
+                    value={editDraft.note}
+                    onChange={(e) => setEditDraft((d) => ({ ...d, note: e.target.value }))}
+                  />
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setEditingIndex(null)}
                     >
-                      Link
-                    </a>
+                      <X size={14} aria-hidden="true" />
+                      Cancel
+                    </Button>
+                    <Button type="submit" size="sm">
+                      Update Item
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <div>
+                    <div className={styles.itemTitle}>{item.title}</div>
+                    {item.note && <p className={styles.itemNote}>{item.note}</p>}
+                    <div className={styles.itemMeta}>
+                      {item.priceHint !== undefined && (
+                        <span className={styles.priceTag}>~{item.priceHint}</span>
+                      )}
+                      {item.url && (
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.extLink}
+                        >
+                          View link
+                          <ExternalLink size={12} aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {!disabled && (
+                    <div className={styles.itemActions}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Edit ${item.title}`}
+                        onClick={() => startEdit(index)}
+                      >
+                        <Pencil size={14} aria-hidden="true" />
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        aria-label={`Remove ${item.title}`}
+                        onClick={() => handleRemove(index)}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </Button>
+                    </div>
                   )}
-                </div>
-              </div>
-              {!disabled && (
-                <button
-                  type="button"
-                  onClick={() => handleRemove(index)}
-                  aria-label={`Remove ${item.title}`}
-                  className="text-xs font-medium text-red-700 hover:text-red-900 px-2 py-1 rounded hover:bg-red-50 cursor-pointer"
-                >
-                  Remove
-                </button>
+                </>
               )}
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/apiClient';
+import { Alert, Button, Card, Input } from '../components/common';
 
 export default function ProfilePage() {
   const [name, setName] = useState('');
@@ -26,6 +27,11 @@ export default function ProfilePage() {
     e.preventDefault();
     setError('');
     setSaved('');
+    if (!name.trim()) {
+      setError('Display name is required.');
+      return;
+    }
+
     setSaving(true);
     try {
       await api.updateMe({
@@ -41,70 +47,48 @@ export default function ProfilePage() {
   }
 
   if (loading) {
-    return <div className="text-center py-12 text-stone-500">Loading profile...</div>;
+    return <div style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-secondary)' }}>Loading profile...</div>;
   }
 
   return (
-    <div className="max-w-lg mx-auto rounded-2xl border border-stone-200 bg-white p-6 shadow-sm space-y-5">
-      <h1 className="text-2xl font-bold text-stone-900">My Profile</h1>
-      {error && (
-        <div role="alert" className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800">
-          {error}
-        </div>
-      )}
-      {saved && (
-        <div role="status" className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-800">
-          {saved}
-        </div>
-      )}
+    <div style={{ maxWidth: '540px', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <div>
+        <h1 style={{ fontSize: '1.6rem', fontWeight: 700 }}>Profile</h1>
+        <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
+          Keep your display name and default shipping city up to date.
+        </p>
+      </div>
 
-      <form onSubmit={handleSave} className="space-y-4">
-        <div>
-          <label className="block text-xs font-semibold text-stone-700 mb-1">Email</label>
-          <input
-            type="email"
-            disabled
-            value={email}
-            className="w-full rounded-lg border border-stone-200 bg-stone-100 px-3 py-2 text-sm text-stone-600"
-          />
-        </div>
+      <Card>
+        <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {error && <Alert tone="error">{error}</Alert>}
+          {saved && <Alert tone="success">{saved}</Alert>}
 
-        <div>
-          <label htmlFor="prof-name" className="block text-xs font-semibold text-stone-700 mb-1">
-            Display Name *
-          </label>
-          <input
+          <Input id="prof-email" label="Email" type="email" disabled value={email} />
+          <Input
             id="prof-name"
+            label="Display Name *"
             type="text"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
           />
-        </div>
-
-        <div>
-          <label htmlFor="prof-city" className="block text-xs font-semibold text-stone-700 mb-1">
-            Default City (for cross-city exchanges)
-          </label>
-          <input
+          <Input
             id="prof-city"
+            label="Default City"
             type="text"
             value={city}
             onChange={(e) => setCity(e.target.value)}
             placeholder="e.g. Pune"
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
           />
-        </div>
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="px-5 py-2 rounded-lg bg-red-700 text-white text-sm font-semibold hover:bg-red-800 disabled:opacity-50 cursor-pointer"
-        >
-          {saving ? 'Saving...' : 'Save Profile'}
-        </button>
-      </form>
+          <div>
+            <Button type="submit" loading={saving}>
+              Save Profile
+            </Button>
+          </div>
+        </form>
+      </Card>
     </div>
   );
 }

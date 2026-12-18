@@ -1,0 +1,118 @@
+/* ==========================================================================
+   "The Christmas Post Office" Design Tokens & Base Styles
+   Strict 7-color palette — no colors outside these variables.
+   ========================================================================== */
+
+:root {
+  /* Core Palette */
+  --bg-paper: #F4EBDA;
+  --surface-kraft: #C8A574;
+  --hero-red: #8E1F2B;
+  --pine-green: #23402F;
+  --ink: #2B2420;
+  --brass: #A8883E;
+  --postmark: #3A4A5C;
+
+  /* Typography */
+  --font-display: 'IM Fell English', Georgia, serif;
+  --font-sc: 'IM Fell English SC', Georgia, serif;
+  --font-body: 'Libre Caslon Text', Georgia, serif;
+  --font-mono: 'Courier Prime', 'Courier New', monospace;
+  --font-hand: 'La Belle Aurore', cursive;
+
+  /* Tactile Stationery Geometry */
+  --radius-paper: 2px 5px 3px 4px;
+  --radius-tag: 4px 2px 5px 3px;
+  --shadow-paper: 3px 3px 0 var(--ink);
+  --shadow-kraft: 4px 4px 0 var(--brass);
+  --shadow-pressed: 1px 1px 0 var(--ink);
+
+  /* Spacing & Sizing */
+  --touch-min: 44px;
+  --container-max: 1040px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.25;
+  margin-top: 0;
+  color: var(--ink);
+}
+
+a {
+  color: var(--hero-red);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--hero-red);
+  outline-offset: 3px;
+}
+
+/* Subtle paper-grain overlay generated via SVG feTurbulence (zero image downloads) */
+.paper-grain-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 50;
+  opacity: 0.055;
+}
+
+/* Accessible screen-reader-only utility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Perforated dashed divider */
+.stitch-divider {
+  border: 0;
+  border-top: 2px dashed var(--brass);
+  margin: 1.25rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,35 @@
+.stamp {
+  display: inline-block;
+  padding: 0.22rem 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 2px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 2px 3px 2px 2px;
+  opacity: 0.88;
+  user-select: none;
+}
+
+.tiltLeft {
+  transform: rotate(-1.8deg);
+}
+
+.tiltRight {
+  transform: rotate(1.6deg);
+}
+
+.postmark {
+  color: var(--postmark);
+}
+
+.red {
+  color: var(--hero-red);
+}
+
+.green {
+  color: var(--pine-green);
+}

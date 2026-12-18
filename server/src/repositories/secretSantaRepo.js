@@ -88,6 +88,7 @@ function createSecretSantaRepo(docClient, tables) {
     const eventItem = {
       eventId,
       name: input.name,
+      ...(input.description ? { description: input.description } : {}),
       organizerId: organizer.userId,
       budget: input.budget,
       currency: input.currency,

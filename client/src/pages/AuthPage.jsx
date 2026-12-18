@@ -1,50 +1,110 @@
-import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { Alert, Button, Card, Input } from '../components/common';
+import styles from './AuthPage.module.css';
+
+const MODES = ['login', 'register', 'verify', 'forgot', 'reset'];
 
 export default function AuthPage() {
-  const { login, register, confirmRegistration, resendCode, isConfigured } = useAuth();
+  const {
+    login,
+    register,
+    confirmRegistration,
+    resendCode,
+    requestPasswordReset,
+    confirmPasswordReset,
+    isConfigured,
+    isDevPreview,
+    enterDevPreview,
+  } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from || '/events';
+  const [searchParams] = useSearchParams();
+  const redirectTo = location.state?.from || '/dashboard';
 
-  const [mode, setMode] = useState('login'); // 'login' | 'signup' | 'confirm'
+  const initialMode = searchParams.get('mode');
+  const [mode, setMode] = useState(MODES.includes(initialMode) ? initialMode : 'login');
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [code, setCode] = useState('');
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+
+  useEffect(() => {
+    const paramMode = searchParams.get('mode');
+    if (MODES.includes(paramMode)) {
+      setMode(paramMode);
+      setError('');
+      setInfo('');
+    }
+  }, [searchParams]);
+
+  function switchMode(nextMode) {
+    setMode(nextMode);
+    setError('');
+    setInfo('');
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
     setInfo('');
-    setBusy(true);
 
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setError('Email address is required.');
+      return;
+    }
+
+    setBusy(true);
     try {
       if (mode === 'login') {
-        const res = await login(email.trim(), password);
-        if (res && res.nextStep?.signInStep === 'CONFIRM_SIGN_UP') {
-          setMode('confirm');
-          setInfo('Please verify your email with the confirmation code sent to your inbox.');
+        const res = await login(cleanEmail, password);
+        if (res?.nextStep?.signInStep === 'CONFIRM_SIGN_UP') {
+          setMode('verify');
+          setInfo('Your account needs email verification. Enter the code sent to your inbox.');
         } else {
           navigate(redirectTo, { replace: true });
         }
-      } else if (mode === 'signup') {
-        const res = await register({ email: email.trim(), password, name: name.trim() });
+      } else if (mode === 'register') {
+        if (!name.trim()) {
+          setError('Full name is required.');
+          setBusy(false);
+          return;
+        }
+        const res = await register({ email: cleanEmail, password, name: name.trim() });
         if (res.isSignUpComplete) {
-          await login(email.trim(), password);
+          await login(cleanEmail, password);
           navigate(redirectTo, { replace: true });
         } else {
-          setMode('confirm');
-          setInfo('Verification code sent to your email. Enter it below to activate your account.');
+          setMode('verify');
+          setInfo('Verification code sent to your email. Enter it below to finish signing up.');
         }
-      } else if (mode === 'confirm') {
-        await confirmRegistration(email.trim(), code.trim());
-        await login(email.trim(), password);
-        navigate(redirectTo, { replace: true });
+      } else if (mode === 'verify') {
+        await confirmRegistration(cleanEmail, code.trim());
+        if (password) {
+          await login(cleanEmail, password);
+          navigate(redirectTo, { replace: true });
+        } else {
+          setMode('login');
+          setInfo('Email verified. Please sign in with your password.');
+        }
+      } else if (mode === 'forgot') {
+        await requestPasswordReset(cleanEmail);
+        setMode('reset');
+        setInfo('Password reset code sent to your email.');
+      } else if (mode === 'reset') {
+        await confirmPasswordReset(cleanEmail, code.trim(), newPassword);
+        setMode('login');
+        setCode('');
+        setNewPassword('');
+        setInfo('Password updated. Sign in with your new password.');
       }
     } catch (err) {
       setError(err.message || 'Authentication failed.');
@@ -60,158 +120,198 @@ export default function AuthPage() {
       await resendCode(email.trim());
       setInfo('A new verification code has been sent.');
     } catch (err) {
-      setError(err.message || 'Could not resend code.');
+      setError(err.message || 'Could not resend verification code.');
     }
   }
 
   return (
-    <div className="max-w-md mx-auto mt-8 bg-white rounded-2xl border border-stone-200 shadow-sm p-6 sm:p-8 space-y-6">
-      <div className="text-center space-y-1">
-        <h1 className="text-2xl font-bold text-stone-900">
-          {mode === 'login' && 'Sign in to Secret Santa'}
-          {mode === 'signup' && 'Create your account'}
-          {mode === 'confirm' && 'Verify your email'}
-        </h1>
-        <p className="text-sm text-stone-600">
-          Secured by Amazon Cognito
-        </p>
-      </div>
-
-      {error && (
-        <div role="alert" className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800">
-          {error}
+    <div className={styles.page}>
+      <Card className={styles.card}>
+        <div className={styles.header}>
+          <h1 className={styles.title}>
+            {mode === 'login' && 'Welcome back'}
+            {mode === 'register' && 'Create your account'}
+            {mode === 'verify' && 'Verify your email'}
+            {mode === 'forgot' && 'Reset your password'}
+            {mode === 'reset' && 'Set a new password'}
+          </h1>
+          <p className={styles.subtitle}>
+            Secured with Amazon Cognito authentication
+          </p>
         </div>
-      )}
-      {info && (
-        <div role="status" className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-800">
-          {info}
-        </div>
-      )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {mode === 'signup' && (
-          <div>
-            <label htmlFor="auth-name" className="block text-xs font-semibold text-stone-700 mb-1">
-              Full Name
-            </label>
-            <input
+        {(mode === 'login' || mode === 'register') && (
+          <div className={styles.tabs} role="tablist" aria-label="Authentication mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'login'}
+              onClick={() => switchMode('login')}
+              className={`${styles.tab} ${mode === 'login' ? styles.tabActive : ''}`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'register'}
+              onClick={() => switchMode('register')}
+              className={`${styles.tab} ${mode === 'register' ? styles.tabActive : ''}`}
+            >
+              Create Account
+            </button>
+          </div>
+        )}
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          {!isConfigured && (
+            <Alert tone="warning">
+              Configure <code>VITE_COGNITO_USER_POOL_ID</code> and{' '}
+              <code>VITE_COGNITO_CLIENT_ID</code> in <code>client/.env</code> to enable Cognito.
+            </Alert>
+          )}
+          {error && <Alert tone="error">{error}</Alert>}
+          {info && <Alert tone="success">{info}</Alert>}
+        </div>
+
+        <form onSubmit={handleSubmit} className={styles.form} style={{ marginTop: '1rem' }}>
+          {mode === 'register' && (
+            <Input
               id="auth-name"
+              label="Full Name"
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Sumit Sharma"
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
+              placeholder="Alex Rivera"
             />
-          </div>
-        )}
+          )}
 
-        <div>
-          <label htmlFor="auth-email" className="block text-xs font-semibold text-stone-700 mb-1">
-            Email Address
-          </label>
-          <input
+          <Input
             id="auth-email"
+            label="Email Address"
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
           />
-        </div>
 
-        {mode !== 'confirm' && (
-          <div>
-            <label htmlFor="auth-password" className="block text-xs font-semibold text-stone-700 mb-1">
-              Password
-            </label>
-            <input
+          {(mode === 'login' || mode === 'register') && (
+            <Input
               id="auth-password"
+              label="Password"
               type="password"
               required
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Min. 8 chars (upper, lower, number)"
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
+              placeholder="Minimum 8 characters"
+              hint={
+                mode === 'register'
+                  ? 'Include uppercase, lowercase, and at least one number.'
+                  : undefined
+              }
             />
-          </div>
-        )}
+          )}
 
-        {mode === 'confirm' && (
-          <div>
-            <label htmlFor="auth-code" className="block text-xs font-semibold text-stone-700 mb-1">
-              Verification Code
-            </label>
-            <input
+          {(mode === 'verify' || mode === 'reset') && (
+            <Input
               id="auth-code"
+              label="Verification Code"
               type="text"
+              mono
               required
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="6-digit code"
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
             />
+          )}
+
+          {mode === 'reset' && (
+            <Input
+              id="auth-new-password"
+              label="New Password"
+              type="password"
+              required
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Minimum 8 characters"
+            />
+          )}
+
+          {mode === 'login' && (
+            <div className={styles.linksRow}>
+              <button
+                type="button"
+                className={styles.textBtn}
+                onClick={() => switchMode('forgot')}
+              >
+                Forgot password?
+              </button>
+              <button
+                type="button"
+                className={styles.textBtn}
+                onClick={() => switchMode('verify')}
+              >
+                Have a verification code?
+              </button>
+            </div>
+          )}
+
+          <Button type="submit" loading={busy} fullWidth disabled={!isConfigured}>
+            {mode === 'login' && 'Sign In'}
+            {mode === 'register' && 'Create Account'}
+            {mode === 'verify' && 'Verify Email'}
+            {mode === 'forgot' && 'Send Reset Code'}
+            {mode === 'reset' && 'Update Password'}
+          </Button>
+        </form>
+
+        {(mode === 'verify' || mode === 'forgot' || mode === 'reset') && (
+          <div className={styles.footerActions}>
+            {mode === 'verify' && (
+              <div style={{ marginBottom: '0.6rem' }}>
+                <button type="button" className={styles.textBtn} onClick={handleResend}>
+                  Resend verification code
+                </button>
+              </div>
+            )}
+            <button type="button" className={styles.textBtn} onClick={() => switchMode('login')}>
+              Back to Sign In
+            </button>
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={busy || !isConfigured}
-          className="w-full py-2.5 rounded-lg bg-red-700 text-white font-semibold text-sm hover:bg-red-800 disabled:opacity-50 cursor-pointer"
-        >
-          {busy
-            ? 'Please wait...'
-            : mode === 'login'
-              ? 'Sign In'
-              : mode === 'signup'
-                ? 'Create Account'
-                : 'Confirm & Sign In'}
-        </button>
-      </form>
-
-      <div className="text-center text-sm text-stone-600 space-y-2 pt-2 border-t border-stone-100">
-        {mode === 'login' && (
-          <p>
-            New here?{' '}
-            <button
-              type="button"
-              onClick={() => {
-                setMode('signup');
-                setError('');
+        {isDevPreview && (
+          <div className={styles.footerActions} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <Alert tone="warning">
+              <strong>Local DEV Preview Mode active</strong> (automatically disabled in production builds).
+            </Alert>
+            <Button
+              variant="secondary"
+              fullWidth
+              onClick={async () => {
+                await enterDevPreview({ seedSample: false });
+                navigate(redirectTo, { replace: true });
               }}
-              className="font-semibold text-red-700 hover:underline cursor-pointer"
             >
-              Create an account
-            </button>
-          </p>
-        )}
-        {mode === 'signup' && (
-          <p>
-            Already have an account?{' '}
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setError('');
+              Enter Empty Preview Dashboard
+            </Button>
+            <Button
+              variant="festive"
+              fullWidth
+              onClick={async () => {
+                await enterDevPreview({ seedSample: true });
+                navigate(redirectTo, { replace: true });
               }}
-              className="font-semibold text-red-700 hover:underline cursor-pointer"
             >
-              Sign in
-            </button>
-          </p>
+              Preview with 3-Person Sample Event
+            </Button>
+          </div>
         )}
-        {mode === 'confirm' && (
-          <button
-            type="button"
-            onClick={handleResend}
-            className="font-semibold text-red-700 hover:underline cursor-pointer"
-          >
-            Resend verification code
-          </button>
-        )}
-      </div>
+      </Card>
     </div>
   );
 }

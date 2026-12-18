@@ -144,6 +144,7 @@ function createCoreApp(deps = {}) {
         event: {
           eventId: event.eventId,
           name: event.name,
+          description: event.description || null,
           budget: event.budget,
           currency: event.currency,
           registrationDeadline: event.registrationDeadline || null,

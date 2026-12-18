@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import WishlistPanel from '../src/components/WishlistPanel';
 
 describe('WishlistPanel', () => {
-  it('validates item input, adds items, and calls onSave', async () => {
+  it('validates item input, adds items, edits inline, and calls onSave', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<WishlistPanel initialItems={[]} onSave={onSave} />);
 
@@ -22,10 +22,18 @@ describe('WishlistPanel', () => {
 
     expect(screen.getByText('Ceramic Mug')).toBeInTheDocument();
 
+    // Edit inline
+    fireEvent.click(screen.getByRole('button', { name: /edit ceramic mug/i }));
+    fireEvent.change(screen.getByLabelText(/gift title/i), {
+      target: { value: 'Stoneware Mug' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /update item/i }));
+    expect(screen.getByText('Stoneware Mug')).toBeInTheDocument();
+
     // Save wishlist
     fireEvent.click(screen.getByRole('button', { name: /save wishlist/i }));
     await waitFor(() => {
-      expect(onSave).toHaveBeenCalledWith([{ title: 'Ceramic Mug', priceHint: 300 }]);
+      expect(onSave).toHaveBeenCalledWith([{ title: 'Stoneware Mug', priceHint: 300 }]);
     });
   });
 });

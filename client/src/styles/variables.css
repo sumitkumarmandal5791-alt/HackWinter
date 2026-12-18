@@ -1,0 +1,51 @@
+/* ==========================================================================
+   Secret Santa, Sorted — Modern Minimalist Festive SaaS Design Tokens
+   ========================================================================== */
+
+:root {
+  /* Surfaces */
+  --bg-page: #FAF7F2;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F3EFE7;
+  --border-subtle: #E5E0D8;
+  --border-strong: #CFC8BC;
+
+  /* Brand & Festive Palette */
+  --color-forest: #1B4332;
+  --color-forest-hover: #143326;
+  --color-forest-tint: #E9F2ED;
+
+  --color-red: #A62639;
+  --color-red-hover: #8B1E2E;
+  --color-red-tint: #FBECEF;
+
+  --color-gold: #B68D1B;
+  --color-gold-tint: #F6EED6;
+
+  /* Text & Neutrals */
+  --text-primary: #1F2421;
+  --text-secondary: #5C6460;
+  --text-muted: #7B827E;
+  --text-inverse: #FFFFFF;
+
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Radii & Elevation */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 9999px;
+
+  --shadow-xs: 0 1px 2px rgba(31, 36, 33, 0.05);
+  --shadow-sm: 0 2px 6px rgba(31, 36, 33, 0.06), 0 1px 2px rgba(31, 36, 33, 0.04);
+  --shadow-md: 0 8px 24px rgba(31, 36, 33, 0.08), 0 2px 6px rgba(31, 36, 33, 0.04);
+
+  /* Layout */
+  --sidebar-width: 248px;
+  --topbar-height: 64px;
+  --container-max: 1120px;
+}

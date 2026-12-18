@@ -11,6 +11,9 @@ export class ApiError extends Error {
   }
 }
 
+const isDevPreviewEnabled =
+  import.meta.env.DEV && import.meta.env.VITE_DEV_PREVIEW === 'true';
+
 async function getBearerToken() {
   const session = await fetchAuthSession();
   const idToken = session?.tokens?.idToken?.toString();
@@ -65,38 +68,69 @@ async function request(path, { method = 'GET', body = undefined } = {}) {
   return payload;
 }
 
+async function callDevOrLive(devMethod, devArgs, liveFn) {
+  if (isDevPreviewEnabled) {
+    const { previewApi } = await import('../dev/previewStore');
+    return previewApi[devMethod](...devArgs);
+  }
+  return liveFn();
+}
+
 export const api = {
-  getMe: () => request('/me'),
-  updateMe: (data) => request('/me', { method: 'PUT', body: data }),
+  getMe: () => callDevOrLive('getMe', [], () => request('/me')),
+  updateMe: (data) =>
+    callDevOrLive('updateMe', [data], () => request('/me', { method: 'PUT', body: data })),
 
-  listEvents: () => request('/events'),
-  createEvent: (data) => request('/events', { method: 'POST', body: data }),
-  getEvent: (eventId) => request(`/events/${eventId}`),
+  listEvents: () => callDevOrLive('listEvents', [], () => request('/events')),
+  createEvent: (data) =>
+    callDevOrLive('createEvent', [data], () => request('/events', { method: 'POST', body: data })),
+  getEvent: (eventId) => callDevOrLive('getEvent', [eventId], () => request(`/events/${eventId}`)),
 
-  getInvite: (inviteCode) => request(`/invites/${encodeURIComponent(inviteCode)}`),
+  getInvite: (inviteCode) =>
+    callDevOrLive('getInvite', [inviteCode], () =>
+      request(`/invites/${encodeURIComponent(inviteCode)}`)
+    ),
   joinInvite: (inviteCode, data) =>
-    request(`/invites/${encodeURIComponent(inviteCode)}/join`, { method: 'POST', body: data }),
+    callDevOrLive('joinInvite', [inviteCode, data], () =>
+      request(`/invites/${encodeURIComponent(inviteCode)}/join`, { method: 'POST', body: data })
+    ),
 
-  getMyWishlist: (eventId) => request(`/events/${eventId}/my-wishlist`),
+  getMyWishlist: (eventId) =>
+    callDevOrLive('getMyWishlist', [eventId], () => request(`/events/${eventId}/my-wishlist`)),
   updateMyWishlist: (eventId, items) =>
-    request(`/events/${eventId}/my-wishlist`, { method: 'PUT', body: { items } }),
+    callDevOrLive('updateMyWishlist', [eventId, items], () =>
+      request(`/events/${eventId}/my-wishlist`, { method: 'PUT', body: { items } })
+    ),
 
-  listRestrictions: (eventId) => request(`/events/${eventId}/restrictions`),
+  listRestrictions: (eventId) =>
+    callDevOrLive('listRestrictions', [eventId], () => request(`/events/${eventId}/restrictions`)),
   createRestriction: (eventId, data) =>
-    request(`/events/${eventId}/restrictions`, { method: 'POST', body: data }),
+    callDevOrLive('createRestriction', [eventId, data], () =>
+      request(`/events/${eventId}/restrictions`, { method: 'POST', body: data })
+    ),
   deleteRestriction: (eventId, restrictionId) =>
-    request(`/events/${eventId}/restrictions/${encodeURIComponent(restrictionId)}`, {
-      method: 'DELETE',
-    }),
+    callDevOrLive('deleteRestriction', [eventId, restrictionId], () =>
+      request(`/events/${eventId}/restrictions/${encodeURIComponent(restrictionId)}`, {
+        method: 'DELETE',
+      })
+    ),
 
-  runDraw: (eventId) => request(`/events/${eventId}/draw`, { method: 'POST' }),
-  getMyMatch: (eventId) => request(`/events/${eventId}/my-match`),
+  runDraw: (eventId) =>
+    callDevOrLive('runDraw', [eventId], () =>
+      request(`/events/${eventId}/draw`, { method: 'POST' })
+    ),
+  getMyMatch: (eventId) =>
+    callDevOrLive('getMyMatch', [eventId], () => request(`/events/${eventId}/my-match`)),
 
   leaveEvent: (eventId, confirmRedraw = false) =>
-    request(`/events/${eventId}/leave`, { method: 'POST', body: { confirmRedraw } }),
+    callDevOrLive('leaveEvent', [eventId, confirmRedraw], () =>
+      request(`/events/${eventId}/leave`, { method: 'POST', body: { confirmRedraw } })
+    ),
   removeParticipant: (eventId, userId, confirmRedraw = false) =>
-    request(`/events/${eventId}/participants/${encodeURIComponent(userId)}`, {
-      method: 'DELETE',
-      body: { confirmRedraw },
-    }),
+    callDevOrLive('removeParticipant', [eventId, userId, confirmRedraw], () =>
+      request(`/events/${eventId}/participants/${encodeURIComponent(userId)}`, {
+        method: 'DELETE',
+        body: { confirmRedraw },
+      })
+    ),
 };
