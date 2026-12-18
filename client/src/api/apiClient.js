@@ -1,0 +1,102 @@
+import { fetchAuthSession } from 'aws-amplify/auth';
+import { envStatus } from '../config/amplify';
+
+export class ApiError extends Error {
+  constructor(status, code, message, details = null) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+async function getBearerToken() {
+  const session = await fetchAuthSession();
+  const idToken = session?.tokens?.idToken?.toString();
+  if (!idToken) {
+    throw new ApiError(401, 'UNAUTHORIZED', 'Please sign in to continue.');
+  }
+  return idToken;
+}
+
+async function request(path, { method = 'GET', body = undefined } = {}) {
+  if (!envStatus.apiUrl) {
+    throw new ApiError(
+      500,
+      'CLIENT_NOT_CONFIGURED',
+      'Missing VITE_API_URL in client/.env. Deploy the SAM backend first.'
+    );
+  }
+
+  const token = await getBearerToken();
+  const baseUrl = envStatus.apiUrl.replace(/\/+$/, '');
+  const res = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+
+  if (res.status === 204) {
+    return null;
+  }
+
+  const text = await res.text();
+  let payload = null;
+  try {
+    payload = text ? JSON.parse(text) : null;
+  } catch {
+    payload = null;
+  }
+
+  if (!res.ok) {
+    const errObj = payload?.error || {};
+    throw new ApiError(
+      res.status,
+      errObj.code || 'REQUEST_FAILED',
+      errObj.message || `Request failed with status ${res.status}.`,
+      errObj.details || null
+    );
+  }
+
+  return payload;
+}
+
+export const api = {
+  getMe: () => request('/me'),
+  updateMe: (data) => request('/me', { method: 'PUT', body: data }),
+
+  listEvents: () => request('/events'),
+  createEvent: (data) => request('/events', { method: 'POST', body: data }),
+  getEvent: (eventId) => request(`/events/${eventId}`),
+
+  getInvite: (inviteCode) => request(`/invites/${encodeURIComponent(inviteCode)}`),
+  joinInvite: (inviteCode, data) =>
+    request(`/invites/${encodeURIComponent(inviteCode)}/join`, { method: 'POST', body: data }),
+
+  getMyWishlist: (eventId) => request(`/events/${eventId}/my-wishlist`),
+  updateMyWishlist: (eventId, items) =>
+    request(`/events/${eventId}/my-wishlist`, { method: 'PUT', body: { items } }),
+
+  listRestrictions: (eventId) => request(`/events/${eventId}/restrictions`),
+  createRestriction: (eventId, data) =>
+    request(`/events/${eventId}/restrictions`, { method: 'POST', body: data }),
+  deleteRestriction: (eventId, restrictionId) =>
+    request(`/events/${eventId}/restrictions/${encodeURIComponent(restrictionId)}`, {
+      method: 'DELETE',
+    }),
+
+  runDraw: (eventId) => request(`/events/${eventId}/draw`, { method: 'POST' }),
+  getMyMatch: (eventId) => request(`/events/${eventId}/my-match`),
+
+  leaveEvent: (eventId, confirmRedraw = false) =>
+    request(`/events/${eventId}/leave`, { method: 'POST', body: { confirmRedraw } }),
+  removeParticipant: (eventId, userId, confirmRedraw = false) =>
+    request(`/events/${eventId}/participants/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+      body: { confirmRedraw },
+    }),
+};

@@ -13,6 +13,7 @@ const {
   createEventSchema,
   joinInviteSchema,
   createRestrictionSchema,
+  updateWishlistSchema,
 } = require('../validation/schemas');
 
 /**
@@ -197,6 +198,58 @@ function createCoreApp(deps = {}) {
       await requireEventMember(req.params.eventId, req.user.userId);
       const participants = await repo.listParticipants(req.params.eventId);
       res.json({ participants });
+    })
+  );
+
+  // ---- Private Wishlists (Participant Self Only) ----
+  app.get(
+    '/events/:eventId/my-wishlist',
+    asyncHandler(async (req, res) => {
+      const event = await repo.getEventById(req.params.eventId);
+      if (!event) {
+        throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found.');
+      }
+      const participant = await repo.getParticipant(event.eventId, req.user.userId);
+      if (!participant) {
+        throw new AppError(403, 'FORBIDDEN', 'Only event participants have a wishlist.');
+      }
+      res.json({
+        items: participant.wishlist || [],
+        updatedAt: participant.wishlistUpdatedAt || null,
+      });
+    })
+  );
+
+  app.put(
+    '/events/:eventId/my-wishlist',
+    validateBody(updateWishlistSchema),
+    asyncHandler(async (req, res) => {
+      const event = await repo.getEventById(req.params.eventId);
+      if (!event) {
+        throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found.');
+      }
+      if (event.status === 'COMPLETED') {
+        throw new AppError(
+          409,
+          'EVENT_COMPLETED',
+          'Wishlists cannot be edited after the event is completed.'
+        );
+      }
+
+      const participant = await repo.getParticipant(event.eventId, req.user.userId);
+      if (!participant || participant.status !== 'ACTIVE') {
+        throw new AppError(
+          403,
+          'FORBIDDEN',
+          'Only active participants can update their wishlist.'
+        );
+      }
+
+      const updated = await repo.updateWishlist(event.eventId, req.user.userId, req.body.items);
+      res.json({
+        items: updated.wishlist || [],
+        updatedAt: updated.wishlistUpdatedAt || null,
+      });
     })
   );
 

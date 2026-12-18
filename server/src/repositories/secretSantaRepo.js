@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const {
   GetCommand,
   PutCommand,
+  UpdateCommand,
   QueryCommand,
   DeleteCommand,
   TransactWriteCommand,
@@ -326,6 +327,31 @@ function createSecretSantaRepo(docClient, tables) {
     }
   }
 
+  async function updateWishlist(eventId, userId, items) {
+    const now = new Date().toISOString();
+    try {
+      const res = await docClient.send(
+        new UpdateCommand({
+          TableName: tables.participants,
+          Key: { eventId, userId },
+          UpdateExpression: 'SET wishlist = :wishlist, wishlistUpdatedAt = :now',
+          ConditionExpression: 'attribute_exists(eventId) AND attribute_exists(userId)',
+          ExpressionAttributeValues: {
+            ':wishlist': items,
+            ':now': now,
+          },
+          ReturnValues: 'ALL_NEW',
+        })
+      );
+      return res.Attributes;
+    } catch (err) {
+      if (isConditionalFailure(err)) {
+        throw new AppError(404, 'PARTICIPANT_NOT_FOUND', 'Participant record not found.');
+      }
+      throw err;
+    }
+  }
+
   return {
     getUserById,
     upsertUserProfile,
@@ -339,6 +365,7 @@ function createSecretSantaRepo(docClient, tables) {
     listRestrictions,
     addRestrictions,
     deleteRestriction,
+    updateWishlist,
   };
 }
 

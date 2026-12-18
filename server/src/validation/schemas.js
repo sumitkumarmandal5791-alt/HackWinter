@@ -77,9 +77,47 @@ const createRestrictionSchema = z
     }
   });
 
+const wishlistItemSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, 'Item title is required.')
+      .max(120, 'Item title must be at most 120 characters.'),
+    note: z.string().trim().max(300, 'Note must be at most 300 characters.').optional(),
+    priceHint: z
+      .number({ invalid_type_error: 'Price hint must be a number.' })
+      .nonnegative('Price hint cannot be negative.')
+      .max(1000000)
+      .optional(),
+    url: z
+      .string()
+      .trim()
+      .url('Must be a valid URL.')
+      .refine((val) => /^https?:\/\//i.test(val), {
+        message: 'URL must start with http:// or https://',
+      })
+      .optional(),
+  })
+  .strict();
+
+const updateWishlistSchema = z
+  .object({
+    items: z.array(wishlistItemSchema).max(20, 'Wishlist can contain at most 20 items.'),
+  })
+  .strict();
+
+const dropoutSchema = z
+  .object({
+    confirmRedraw: z.boolean().default(false),
+  })
+  .strict();
+
 module.exports = {
   updateProfileSchema,
   createEventSchema,
   joinInviteSchema,
   createRestrictionSchema,
+  updateWishlistSchema,
+  dropoutSchema,
 };
