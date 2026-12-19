@@ -3,6 +3,7 @@
 const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { createCoreApp } = require('../src/handlers/coreApi');
+const { createLambdaHandler } = require('../src/handlers/lambdaAppFactory');
 const { getConfig } = require('../src/config/env');
 const { createMockDynamoClient } = require('./helpers/mockDynamoClient');
 const { createLambdaInvoker } = require('./helpers/invokeLambdaApp');
@@ -213,5 +214,59 @@ describe('CoreApiFunction integration (API Gateway v2 + Cognito Claims)', () => 
     assert.equal(listRes.data.events.length, 1);
     assert.equal(listRes.data.events[0].isOrganizer, true);
     assert.equal(listRes.data.events[0].participantStatus, null);
+  });
+
+  it('marks DRAWN events COMPLETED for organizer only and strips API Gateway stage prefix', async () => {
+    const createRes = await invoke('/events', {
+      method: 'POST',
+      user: organizer,
+      body: { name: 'Completable Event', budget: 500 },
+    });
+    const { event } = createRes.data;
+
+    // Cannot complete while OPEN
+    const premature = await invoke(`/events/${event.eventId}/complete`, {
+      method: 'POST',
+      user: organizer,
+    });
+    assert.equal(premature.status, 409);
+
+    // Move to DRAWN
+    docClient._store.get(config.tables.events).get(event.eventId).status = 'DRAWN';
+
+    // Non-organizer rejected
+    const forbidden = await invoke(`/events/${event.eventId}/complete`, {
+      method: 'POST',
+      user: alice,
+    });
+    assert.equal(forbidden.status, 403);
+
+    // Organizer succeeds
+    const done = await invoke(`/events/${event.eventId}/complete`, {
+      method: 'POST',
+      user: organizer,
+    });
+    assert.equal(done.status, 200);
+    assert.equal(done.data.event.status, 'COMPLETED');
+
+    // Verify stage-prefix stripping on /dev/events via createLambdaHandler
+    const stageHandler = createLambdaHandler(() => createCoreApp({ config, docClient }));
+    const stageRes = await stageHandler(
+      {
+        version: '2.0',
+        rawPath: '/dev/events',
+        rawQueryString: '',
+        headers: { 'content-type': 'application/json' },
+        requestContext: {
+          stage: 'dev',
+          http: { method: 'GET', path: '/dev/events', protocol: 'HTTP/1.1', sourceIp: '127.0.0.1' },
+          authorizer: { jwt: { claims: { sub: organizer.userId, email: organizer.email } } },
+        },
+      },
+      {}
+    );
+    assert.equal(stageRes.statusCode, 200);
+    const parsed = JSON.parse(stageRes.body);
+    assert.equal(parsed.events.length, 1);
   });
 });

@@ -1,10 +1,9 @@
 'use strict';
 
-const serverlessHttp = require('serverless-http');
 const { GetCommand } = require('@aws-sdk/lib-dynamodb');
 const { getConfig } = require('../config/env');
 const { getDynamoDocumentClient } = require('../db/dynamoClient');
-const { createAuthenticatedApp } = require('./lambdaAppFactory');
+const { createAuthenticatedApp, createLambdaHandler } = require('./lambdaAppFactory');
 const { AppError, asyncHandler, errorMiddleware } = require('../utils/errors');
 
 /**
@@ -106,13 +105,7 @@ function createMyMatchApp(deps = {}) {
   return app;
 }
 
-let cachedHandler = null;
-function handler(event, context) {
-  if (!cachedHandler) {
-    cachedHandler = serverlessHttp(createMyMatchApp());
-  }
-  return cachedHandler(event, context);
-}
+const handler = createLambdaHandler(createMyMatchApp);
 
 module.exports = {
   createMyMatchApp,

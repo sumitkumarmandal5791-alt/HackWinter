@@ -47,6 +47,7 @@ export default function EventDashboardPage() {
   const [pendingRedrawUserId, setPendingRedrawUserId] = useState(null);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [completing, setCompleting] = useState(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -112,6 +113,21 @@ export default function EventDashboardPage() {
       setError(err.message || 'Draw failed.');
     } finally {
       setRunningDraw(false);
+    }
+  }
+
+  async function handleCompleteEvent() {
+    setError('');
+    setActionMsg('');
+    setCompleting(true);
+    try {
+      await api.completeEvent(eventId);
+      setActionMsg('Exchange marked as completed.');
+      await loadAll();
+    } catch (err) {
+      setError(err.message || 'Could not mark event completed.');
+    } finally {
+      setCompleting(false);
     }
   }
 
@@ -217,6 +233,16 @@ export default function EventDashboardPage() {
             >
               <Shuffle size={16} aria-hidden="true" />
               Run Secret Santa Draw
+            </Button>
+          )}
+          {isOrganizer && event.status === 'DRAWN' && (
+            <Button
+              variant="secondary"
+              loading={completing}
+              onClick={handleCompleteEvent}
+            >
+              <Check size={16} aria-hidden="true" />
+              Mark Completed
             </Button>
           )}
         </div>

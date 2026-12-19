@@ -9,6 +9,7 @@ const mockApi = vi.hoisted(() => ({
   getMyWishlist: vi.fn(),
   getMyMatch: vi.fn(),
   runDraw: vi.fn(),
+  completeEvent: vi.fn(),
   removeParticipant: vi.fn(),
 }));
 
@@ -72,6 +73,12 @@ describe('EventDashboardPage', () => {
 
     await waitFor(() => {
       expect(mockApi.removeParticipant).toHaveBeenLastCalledWith('ev-1', 'u1', true);
+    });
+
+    mockApi.completeEvent.mockResolvedValue({ event: { eventId: 'ev-1', status: 'COMPLETED' } });
+    fireEvent.click(screen.getByRole('button', { name: /mark completed/i }));
+    await waitFor(() => {
+      expect(mockApi.completeEvent).toHaveBeenCalledWith('ev-1');
     });
   });
 });

@@ -119,6 +119,10 @@ export const api = {
     callDevOrLive('runDraw', [eventId], () =>
       request(`/events/${eventId}/draw`, { method: 'POST' })
     ),
+  completeEvent: (eventId) =>
+    callDevOrLive('completeEvent', [eventId], () =>
+      request(`/events/${eventId}/complete`, { method: 'POST' })
+    ),
   getMyMatch: (eventId) =>
     callDevOrLive('getMyMatch', [eventId], () => request(`/events/${eventId}/my-match`)),
 

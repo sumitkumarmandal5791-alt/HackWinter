@@ -312,6 +312,12 @@ Resources:
             ApiId: !Ref SecretSantaApi
             Path: /events/{eventId}/restrictions/{restrictionId}
             Method: DELETE
+        CompleteEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}/complete
+            Method: POST
 
   DrawFunction:
     Type: AWS::Serverless::Function

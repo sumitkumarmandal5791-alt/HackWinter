@@ -318,6 +318,19 @@ export const previewApi = {
     return { status: 'DRAWN', participantCount: ids.length };
   },
 
+  async completeEvent(eventId) {
+    const state = loadState();
+    const ev = state.events.find((e) => e.eventId === eventId);
+    if (!ev) throw makeError(404, 'EVENT_NOT_FOUND', 'Event not found.');
+    if (ev.status !== 'DRAWN') {
+      throw makeError(409, 'EVENT_CANNOT_COMPLETE', 'Only a drawn event can be completed.');
+    }
+    ev.status = 'COMPLETED';
+    ev.completedAt = new Date().toISOString();
+    saveState(state);
+    return { event: ev };
+  },
+
   async getMyMatch(eventId) {
     const state = loadState();
     const ev = state.events.find((e) => e.eventId === eventId);

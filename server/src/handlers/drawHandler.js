@@ -1,11 +1,10 @@
 'use strict';
 
-const serverlessHttp = require('serverless-http');
 const { GetCommand, QueryCommand, TransactWriteCommand } = require('@aws-sdk/lib-dynamodb');
 const { getConfig } = require('../config/env');
 const { getDynamoDocumentClient } = require('../db/dynamoClient');
 const { generateDraw } = require('../algorithms/drawAlgorithm');
-const { createAuthenticatedApp } = require('./lambdaAppFactory');
+const { createAuthenticatedApp, createLambdaHandler } = require('./lambdaAppFactory');
 const { AppError, asyncHandler, errorMiddleware } = require('../utils/errors');
 
 const MAX_TRANSACTION_PARTICIPANTS = 99;
@@ -156,13 +155,7 @@ function createDrawApp(deps = {}) {
   return app;
 }
 
-let cachedHandler = null;
-function handler(event, context) {
-  if (!cachedHandler) {
-    cachedHandler = serverlessHttp(createDrawApp());
-  }
-  return cachedHandler(event, context);
-}
+const handler = createLambdaHandler(createDrawApp);
 
 module.exports = {
   createDrawApp,

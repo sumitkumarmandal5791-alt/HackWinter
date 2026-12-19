@@ -2,11 +2,11 @@
 
 const express = require('express');
 const cors = require('cors');
-const serverlessHttp = require('serverless-http');
 const { getConfig } = require('../config/env');
 const { getDynamoDocumentClient } = require('../db/dynamoClient');
 const { createSecretSantaRepo } = require('../repositories/secretSantaRepo');
 const { createAuthMiddleware } = require('../middleware/auth');
+const { createLambdaHandler } = require('./lambdaAppFactory');
 const { AppError, asyncHandler, validateBody, errorMiddleware } = require('../utils/errors');
 const {
   updateProfileSchema,
@@ -320,6 +320,22 @@ function createCoreApp(deps = {}) {
     })
   );
 
+  app.post(
+    '/events/:eventId/complete',
+    asyncHandler(async (req, res) => {
+      const event = await requireOrganizer(req.params.eventId, req.user.userId);
+      if (event.status !== 'DRAWN') {
+        throw new AppError(
+          409,
+          'EVENT_CANNOT_COMPLETE',
+          'Only a drawn event can be marked as completed.'
+        );
+      }
+      const updated = await repo.markEventCompleted(event.eventId);
+      res.json({ event: updated });
+    })
+  );
+
   app.use((_req, _res, next) => {
     next(new AppError(404, 'NOT_FOUND', 'Route not found.'));
   });
@@ -328,13 +344,7 @@ function createCoreApp(deps = {}) {
   return app;
 }
 
-let cachedHandler = null;
-function handler(event, context) {
-  if (!cachedHandler) {
-    cachedHandler = serverlessHttp(createCoreApp());
-  }
-  return cachedHandler(event, context);
-}
+const handler = createLambdaHandler(createCoreApp);
 
 module.exports = {
   createCoreApp,

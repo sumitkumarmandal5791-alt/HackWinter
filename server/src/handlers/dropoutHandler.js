@@ -1,11 +1,10 @@
 'use strict';
 
-const serverlessHttp = require('serverless-http');
 const { GetCommand, QueryCommand, TransactWriteCommand } = require('@aws-sdk/lib-dynamodb');
 const { getConfig } = require('../config/env');
 const { getDynamoDocumentClient } = require('../db/dynamoClient');
 const { handleDropout } = require('../algorithms/dropoutAlgorithm');
-const { createAuthenticatedApp } = require('./lambdaAppFactory');
+const { createAuthenticatedApp, createLambdaHandler } = require('./lambdaAppFactory');
 const { AppError, asyncHandler, errorMiddleware } = require('../utils/errors');
 const { dropoutSchema } = require('../validation/schemas');
 
@@ -310,13 +309,7 @@ function createDropoutApp(deps = {}) {
   return app;
 }
 
-let cachedHandler = null;
-function handler(event, context) {
-  if (!cachedHandler) {
-    cachedHandler = serverlessHttp(createDropoutApp());
-  }
-  return cachedHandler(event, context);
-}
+const handler = createLambdaHandler(createDropoutApp);
 
 module.exports = {
   createDropoutApp,

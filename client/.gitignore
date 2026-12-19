@@ -1,1 +1,20 @@
+# Dependencies
+node_modules/
+
+# Environment variables (keep .env.example committed)
 .env
+.env.*
+!.env.example
+
+# Build & tool caches
+dist/
+dist-ssr/
+.vite/
+coverage/
+*.local
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

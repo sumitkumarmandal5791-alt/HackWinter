@@ -328,6 +328,37 @@ function createSecretSantaRepo(docClient, tables) {
     }
   }
 
+  async function markEventCompleted(eventId) {
+    const now = new Date().toISOString();
+    try {
+      const res = await docClient.send(
+        new UpdateCommand({
+          TableName: tables.events,
+          Key: { eventId },
+          UpdateExpression: 'SET #status = :completed, completedAt = :now, updatedAt = :now',
+          ConditionExpression: 'attribute_exists(eventId) AND #status = :expectedStatus',
+          ExpressionAttributeNames: { '#status': 'status' },
+          ExpressionAttributeValues: {
+            ':completed': 'COMPLETED',
+            ':now': now,
+            ':expectedStatus': 'DRAWN',
+          },
+          ReturnValues: 'ALL_NEW',
+        })
+      );
+      return res.Attributes;
+    } catch (err) {
+      if (isConditionalFailure(err)) {
+        throw new AppError(
+          409,
+          'EVENT_CANNOT_COMPLETE',
+          'Only a drawn event can be marked as completed.'
+        );
+      }
+      throw err;
+    }
+  }
+
   async function updateWishlist(eventId, userId, items) {
     const now = new Date().toISOString();
     try {
@@ -366,6 +397,7 @@ function createSecretSantaRepo(docClient, tables) {
     listRestrictions,
     addRestrictions,
     deleteRestriction,
+    markEventCompleted,
     updateWishlist,
   };
 }
