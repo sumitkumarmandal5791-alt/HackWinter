@@ -9,6 +9,7 @@ import JoinPage from '../src/pages/JoinPage';
 const mockApi = vi.hoisted(() => ({
   listEvents: vi.fn(),
   createEvent: vi.fn(),
+  deleteEvent: vi.fn(),
   getInvite: vi.fn(),
   joinInvite: vi.fn(),
 }));
@@ -108,6 +109,17 @@ describe('Frontend Step 3 pages', () => {
     fireEvent.click(screen.getByRole('tab', { name: /completed/i }));
     expect(screen.getByText('Past Exchange')).toBeInTheDocument();
     expect(screen.queryByText('Active Exchange')).not.toBeInTheDocument();
+
+    // Organizer can delete an event from My Events after confirmation
+    mockApi.deleteEvent.mockResolvedValue({ deleted: true, eventId: 'e2' });
+    fireEvent.click(screen.getByRole('button', { name: /delete past exchange/i }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent(/delete "past exchange"\?/i);
+    fireEvent.click(screen.getByRole('button', { name: /confirm delete/i }));
+
+    await waitFor(() => {
+      expect(mockApi.deleteEvent).toHaveBeenCalledWith('e2');
+    });
+    expect(screen.queryByText('Past Exchange')).not.toBeInTheDocument();
   });
 
   it('submits CreateEventPage with currency dropdown, description, live preview, and navigates to created event', async () => {

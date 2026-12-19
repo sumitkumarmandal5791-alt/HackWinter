@@ -104,6 +104,7 @@ function createDevServerApp(deps = {}) {
   const coreApp = createCoreApp(sharedDeps);
 
   app.post('/events/:eventId/draw', drawApp);
+  app.delete('/events/:eventId', dropoutApp);
   app.post('/events/:eventId/leave', dropoutApp);
   app.delete('/events/:eventId/participants/:userId', dropoutApp);
   app.get('/events/:eventId/my-match', myMatchApp);

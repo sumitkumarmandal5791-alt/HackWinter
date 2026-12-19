@@ -1,0 +1,81 @@
+.page {
+  min-height: calc(100vh - 68px);
+  background: radial-gradient(circle at 22% 18%, #5D0F1E 0%, #3A050F 56%, #240208 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem 2.75rem;
+}
+
+.shell {
+  width: 100%;
+  max-width: 1220px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.75rem;
+  align-items: center;
+}
+
+.visualHalf {
+  display: none;
+}
+
+.mobileVisual {
+  display: flex;
+  justify-content: center;
+}
+
+.formHalf {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+@media (min-width: 820px) {
+  .mobileVisual {
+    display: none;
+  }
+
+  .shell {
+    grid-template-columns: 1fr 1fr;
+    gap: 2.25rem;
+  }
+
+  .visualHalf {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 0.5rem 0;
+  }
+
+  .upperObject {
+    width: 100%;
+    display: flex;
+    justify-content: flex-start;
+    padding-left: 0.5rem;
+  }
+
+  .lowerObject {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    margin-top: -1.15rem;
+  }
+}
+
+@media (min-width: 1100px) {
+  .page {
+    padding: 2.5rem 2.5rem 3rem;
+  }
+
+  .upperObject {
+    padding-left: 1.5rem;
+  }
+
+  .lowerObject {
+    padding-left: 3.5rem;
+  }
+}

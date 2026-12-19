@@ -4,12 +4,22 @@
   gap: 1rem;
 }
 
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .headerRow {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.85rem;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .heading {
@@ -24,6 +34,72 @@
   margin: 0.2rem 0 0;
   font-size: 0.84rem;
   color: var(--text-secondary);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.searchWrap {
+  position: relative;
+  flex: 1 1 220px;
+  max-width: 320px;
+  display: flex;
+  align-items: center;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 0.75rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  min-height: 36px;
+  padding: 0.42rem 2rem 0.42rem 2.2rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: var(--color-red);
+  box-shadow: 0 0 0 3px var(--color-red-tint);
+}
+
+.searchInput::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.clearBtn {
+  position: absolute;
+  right: 0.5rem;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.clearBtn:hover {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
 }
 
 .tabs {
@@ -65,158 +141,179 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
-  gap: 0.95rem;
+  grid-template-columns: 1fr;
+  gap: 0.9rem;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg-surface);
+  justify-content: flex-end;
+  aspect-ratio: 4 / 5;
+  min-height: 250px;
+  background-color: #101B32;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-xs);
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  transition: box-shadow 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
 }
 
 .card:hover {
   box-shadow: var(--shadow-md);
   border-color: var(--color-pink);
-}
-
-.mediaBox {
-  position: relative;
-  height: 118px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.mediaPink {
-  background-color: var(--color-pink-soft);
-  color: var(--color-red);
-}
-
-.mediaSage {
-  background-color: var(--color-sage-tint);
-  color: var(--color-forest);
-}
-
-.mediaCream {
-  background-color: var(--bg-subtle);
-  color: var(--color-midnight);
+  transform: translateY(-2px);
 }
 
 .productImg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.28s ease;
+  display: block;
+  transition: transform 0.35s ease;
 }
 
 .card:hover .productImg {
-  transform: scale(1.05);
+  transform: scale(1.06);
 }
 
-.iconStage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.24s ease;
-}
-
-.card:hover .iconStage {
-  transform: scale(1.08);
-}
-
-.iconRing {
-  width: 58px;
-  height: 58px;
-  border-radius: 18px;
-  background-color: rgba(255, 255, 255, 0.82);
-  border: 1px solid rgba(16, 27, 50, 0.08);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow-xs);
-}
-
-.categoryPill {
+.categoryBadge {
   position: absolute;
-  top: 0.6rem;
-  left: 0.6rem;
-  padding: 0.16rem 0.55rem;
+  top: 0.65rem;
+  left: 0.65rem;
+  z-index: 2;
+  padding: 0.2rem 0.6rem;
   border-radius: var(--radius-pill);
-  background-color: rgba(255, 255, 255, 0.9);
-  color: var(--text-primary);
-  font-size: 0.7rem;
+  background-color: rgba(255, 249, 242, 0.92);
+  color: #244C40;
+  font-size: 0.68rem;
   font-weight: 700;
+  letter-spacing: 0.03em;
+  box-shadow: 0 2px 6px rgba(16, 27, 50, 0.14);
 }
 
-.cardBody {
-  flex: 1;
-  padding: 0.9rem 0.95rem 0.55rem;
+.overlay {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  padding: 2.2rem 0.8rem 0.8rem;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-}
-
-.titleRow {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.4rem;
+  gap: 0.3rem;
+  background: linear-gradient(
+    to top,
+    rgba(16, 27, 50, 0.94) 0%,
+    rgba(16, 27, 50, 0.82) 66%,
+    rgba(16, 27, 50, 0) 100%
+  );
 }
 
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 700;
-  color: var(--text-primary);
+  color: #FFF9F2;
   line-height: 1.25;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .description {
   margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: var(--text-secondary);
+  font-size: 0.74rem;
+  line-height: 1.38;
+  color: rgba(255, 249, 242, 0.86);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .cardFooter {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.7rem 0.95rem 0.85rem;
-  border-top: 1px solid var(--border-subtle);
+  gap: 0.45rem;
+  margin-top: 0.35rem;
 }
 
 .price {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  color: var(--color-forest);
+  color: #CFE8DF;
 }
 
 .amazonBtn {
   display: inline-flex;
   align-items: center;
-  gap: 0.32rem;
-  padding: 0.35rem 0.68rem;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.75rem;
   border-radius: var(--radius-pill);
-  background-color: var(--color-red-tint);
-  color: var(--color-red);
-  font-size: 0.76rem;
+  background-color: #B7192D;
+  color: #FFFFFF;
+  font-size: 0.74rem;
   font-weight: 700;
   text-decoration: none;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  box-shadow: 0 2px 8px rgba(16, 27, 50, 0.25);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.amazonBtnFull {
+  width: 100%;
 }
 
 .amazonBtn:hover {
-  background-color: var(--color-red);
-  color: var(--text-inverse);
+  background-color: #961324;
+  color: #FFFFFF;
+  transform: translateY(-1px);
   text-decoration: none;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 2rem 1rem;
+  background-color: #FFFFFF;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.emptyText {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.resetBtn {
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--color-red);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.resetBtn:hover {
+  background-color: var(--color-pink-soft);
 }

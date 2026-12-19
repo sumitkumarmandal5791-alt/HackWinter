@@ -10,6 +10,7 @@ const mockApi = vi.hoisted(() => ({
   getMyMatch: vi.fn(),
   runDraw: vi.fn(),
   completeEvent: vi.fn(),
+  deleteEvent: vi.fn(),
   removeParticipant: vi.fn(),
 }));
 
@@ -122,5 +123,44 @@ describe('EventDashboardPage', () => {
     await waitFor(() => {
       expect(mockApi.runDraw).toHaveBeenCalledWith('ev-open');
     });
+  });
+
+  it('opens delete event confirmation modal and navigates back to /events on confirm', async () => {
+    mockApi.getEvent.mockResolvedValue({
+      event: {
+        eventId: 'ev-del',
+        name: 'Delete Me Exchange',
+        budget: 500,
+        currency: 'INR',
+        status: 'OPEN',
+        inviteCode: 'DEL26',
+      },
+      isOrganizer: true,
+      myParticipation: { status: 'ACTIVE', displayName: 'Sumit', hasWishlist: false },
+      participants: [{ userId: 'u1', displayName: 'Sumit', status: 'ACTIVE', hasWishlist: false }],
+    });
+    mockApi.listRestrictions.mockResolvedValue({ restrictions: [] });
+    mockApi.getMyWishlist.mockResolvedValue({ items: [] });
+    mockApi.deleteEvent.mockResolvedValue({ deleted: true, eventId: 'ev-del' });
+
+    render(
+      <MemoryRouter initialEntries={['/events/ev-del']}>
+        <Routes>
+          <Route path="/events/:eventId" element={<EventDashboardPage />} />
+          <Route path="/events" element={<p>My Events Index</p>} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const deleteBtn = await screen.findByRole('button', { name: /delete event/i });
+    fireEvent.click(deleteBtn);
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent(/delete "delete me exchange"\?/i);
+    fireEvent.click(screen.getByRole('button', { name: /confirm delete/i }));
+
+    await waitFor(() => {
+      expect(mockApi.deleteEvent).toHaveBeenCalledWith('ev-del');
+    });
+    expect(await screen.findByText('My Events Index')).toBeInTheDocument();
   });
 });

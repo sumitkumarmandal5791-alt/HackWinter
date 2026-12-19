@@ -4,6 +4,7 @@ import { Gift } from 'lucide-react';
 import { api } from '../api/apiClient';
 import { useAuth } from '../auth/AuthContext';
 import emptyTreeImg from '../assets/illustrations/empty-tree.jpg';
+import vanTreeImg from '../assets/illustrations/van-tree.png';
 import { Alert, Button, EmptyState, SkeletonCard } from '../components/common';
 import { ChristmasCalendar } from '../components/calendar';
 import {
@@ -71,6 +72,8 @@ export default function DashboardPage() {
 
         <FeatureCards />
 
+        <GiftIdeasSection />
+
         {loading ? (
           <div className={styles.cardsGrid}>
             <SkeletonCard lines={2} />
@@ -132,13 +135,18 @@ export default function DashboardPage() {
             )}
           </>
         )}
-
-        <GiftIdeasSection />
       </div>
 
       <aside className={styles.rightRail} aria-label="Calendar and upcoming exchanges">
         <ChristmasCalendar events={events} loading={loading} />
         <UpcomingEventsPanel events={events} loading={loading} />
+        <div className={styles.vanWrap}>
+          <img
+            src={vanTreeImg}
+            alt="Festive pastel pink camper van carrying a Christmas tree"
+            className={styles.vanImg}
+          />
+        </div>
       </aside>
     </div>
   );

@@ -1,0 +1,98 @@
+.wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.typewriterBox {
+  position: relative;
+  width: min(320px, 90%);
+  filter: drop-shadow(0 20px 32px rgba(14, 2, 5, 0.52));
+}
+
+.typewriterImg {
+  width: 100%;
+  height: auto;
+  display: block;
+  user-select: none;
+}
+
+.paperOverlay {
+  position: absolute;
+  top: 7%;
+  left: 28%;
+  width: 44%;
+  height: 29%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.4rem 0.35rem;
+  pointer-events: none;
+  gap: 0.35rem;
+}
+
+.typedTitle {
+  font-family: var(--font-mono);
+  font-size: clamp(0.68rem, 1.05vw, 0.88rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.45;
+  color: #5A0818;
+  word-break: break-word;
+}
+
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: -0.15em;
+  background-color: #6D0E20;
+  animation: blinkCursor 0.9s steps(2, start) infinite;
+}
+
+.cursorHidden {
+  display: none;
+}
+
+.typedSub {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(0.68rem, 0.95vw, 0.82rem);
+  color: #5E3B3F;
+  animation: fadeInSub 0.4s ease-out forwards;
+}
+
+.pineIcon {
+  color: #244C40;
+  flex-shrink: 0;
+}
+
+@keyframes blinkCursor {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fadeInSub {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor {
+    animation: none;
+  }
+}

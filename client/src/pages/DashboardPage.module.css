@@ -94,11 +94,35 @@
   color: var(--text-secondary);
 }
 
-/* Right Rail — Calendar & Upcoming 5 Events */
+/* Right Rail — Light Pinkish Container with Light Sage Accents & Van Artwork */
 .rightRail {
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 0.55rem;
+  min-width: 0;
+  box-sizing: border-box;
+  background-color: #FDEEF2;
+  border: 1px solid rgba(183, 25, 45, 0.12);
+  border-radius: var(--radius-xl);
+  padding: 0.75rem 0.75rem 0.35rem;
+}
+
+.vanWrap {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  width: 100%;
+  padding: 0.1rem 0 0;
+  margin-top: auto;
+}
+
+.vanImg {
+  display: block;
+  width: 100%;
+  max-width: 245px;
+  height: auto;
+  object-fit: contain;
+  user-select: none;
 }
 
 .railCard {

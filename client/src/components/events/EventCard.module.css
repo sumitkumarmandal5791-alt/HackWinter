@@ -54,3 +54,39 @@
   font-weight: 500;
   color: var(--text-primary);
 }
+
+.cardShell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.actionFooter {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.deleteBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 34px;
+  padding: 0.3rem 0.72rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(180, 35, 24, 0.25);
+  background-color: rgba(180, 35, 24, 0.06);
+  color: #B42318;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.deleteBtn:hover {
+  background-color: #B42318;
+  border-color: #B42318;
+  color: #FFFFFF;
+}

@@ -1,0 +1,149 @@
+.stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.ivoryFrame {
+  position: relative;
+  width: min(350px, 100%);
+  aspect-ratio: 1 / 0.96;
+  border-radius: 18px;
+  background: radial-gradient(circle at 55% 45%, #FBF5EC 0%, #EFE4D4 100%);
+  border: 1px solid rgba(250, 243, 232, 0.35);
+  box-shadow:
+    0 22px 44px rgba(16, 2, 6, 0.45),
+    inset 0 0 36px rgba(109, 14, 32, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px 18px 18px 34px;
+  overflow: visible;
+}
+
+.receiverAnchor {
+  position: absolute;
+  top: -10px;
+  left: 16px;
+  width: 48px;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 12px rgba(24, 3, 8, 0.38));
+}
+
+.receiverImg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.dialButton {
+  position: relative;
+  width: min(275px, 84%);
+  aspect-ratio: 1 / 1;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+}
+
+.dialButton:focus-visible {
+  outline: 3px solid #D9B472;
+  outline-offset: 4px;
+}
+
+.dialRotor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 14px 24px rgba(32, 4, 10, 0.32));
+}
+
+.dialImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+}
+
+.holePlate {
+  position: absolute;
+  width: 11.5%;
+  height: 11.5%;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background-color: #F6F2EC;
+  color: #5A0818;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(0.88rem, 1.55vw, 1.15rem);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.centerPlate {
+  position: absolute;
+  inset: 28%;
+  border-radius: 9999px;
+  background-color: #F8F2E8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.45rem;
+  pointer-events: none;
+  gap: 0.16rem;
+}
+
+.centerScript {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(0.78rem, 1.2vw, 0.96rem);
+  color: #6B1124;
+  line-height: 1;
+}
+
+.centerHeadline {
+  font-family: var(--font-display);
+  font-size: clamp(0.78rem, 1.25vw, 0.98rem);
+  line-height: 1.12;
+  color: #420612;
+}
+
+.centerHeadline strong {
+  font-style: italic;
+  color: #7A0E24;
+}
+
+.centerBadge {
+  margin-top: 0.15rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-sans);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #845A4C;
+}
+
+.compact .ivoryFrame {
+  width: 240px;
+  padding: 14px 12px 12px 24px;
+}
+
+.compact .receiverAnchor {
+  width: 34px;
+  left: 10px;
+}

@@ -1,6 +1,11 @@
 'use strict';
 
-const { GetCommand, QueryCommand, TransactWriteCommand } = require('@aws-sdk/lib-dynamodb');
+const {
+  DeleteCommand,
+  GetCommand,
+  QueryCommand,
+  TransactWriteCommand,
+} = require('@aws-sdk/lib-dynamodb');
 const { getConfig } = require('../config/env');
 const { getDynamoDocumentClient } = require('../db/dynamoClient');
 const { handleDropout } = require('../algorithms/dropoutAlgorithm');
@@ -300,6 +305,112 @@ function createDropoutApp(deps = {}) {
         confirmRedraw: parsed.data.confirmRedraw,
       });
       res.json(result);
+    })
+  );
+
+  // Organizer permanently deletes an event and all associated participants, restrictions, and assignments
+  app.delete(
+    '/events/:eventId',
+    asyncHandler(async (req, res) => {
+      if (!config.tables.assignments) {
+        throw new AppError(500, 'MISCONFIGURED', 'Assignments table is not configured.');
+      }
+
+      const eventId = req.params.eventId;
+      const callerId = req.user.userId;
+
+      const eventRes = await docClient.send(
+        new GetCommand({
+          TableName: config.tables.events,
+          Key: { eventId },
+        })
+      );
+
+      const event = eventRes.Item;
+      if (!event) {
+        throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found.');
+      }
+      if (event.organizerId !== callerId) {
+        throw new AppError(403, 'FORBIDDEN', 'Only the event organizer can delete this event.');
+      }
+
+      const [participantsRes, restrictionsRes, assignmentsRes] = await Promise.all([
+        docClient.send(
+          new QueryCommand({
+            TableName: config.tables.participants,
+            KeyConditionExpression: 'eventId = :eventId',
+            ExpressionAttributeValues: { ':eventId': eventId },
+          })
+        ),
+        docClient.send(
+          new QueryCommand({
+            TableName: config.tables.restrictions,
+            KeyConditionExpression: 'eventId = :eventId',
+            ExpressionAttributeValues: { ':eventId': eventId },
+          })
+        ),
+        docClient.send(
+          new QueryCommand({
+            TableName: config.tables.assignments,
+            KeyConditionExpression: 'eventId = :eventId',
+            ExpressionAttributeValues: { ':eventId': eventId },
+          })
+        ),
+      ]);
+
+      const childDeletes = [
+        ...(participantsRes.Items || []).map((p) => ({
+          Delete: {
+            TableName: config.tables.participants,
+            Key: { eventId, userId: p.userId },
+          },
+        })),
+        ...(restrictionsRes.Items || []).map((r) => ({
+          Delete: {
+            TableName: config.tables.restrictions,
+            Key: { eventId, restrictionId: r.restrictionId },
+          },
+        })),
+        ...(assignmentsRes.Items || []).map((a) => ({
+          Delete: {
+            TableName: config.tables.assignments,
+            Key: { eventId, giverId: a.giverId },
+          },
+        })),
+      ];
+
+      const eventDeleteOp = {
+        Delete: {
+          TableName: config.tables.events,
+          Key: { eventId },
+          ConditionExpression: 'attribute_exists(eventId) AND organizerId = :organizerId',
+          ExpressionAttributeValues: { ':organizerId': callerId },
+        },
+      };
+
+      const allOps = [...childDeletes, eventDeleteOp];
+
+      if (allOps.length <= MAX_TRANSACT_ITEMS) {
+        try {
+          await docClient.send(new TransactWriteCommand({ TransactItems: allOps }));
+        } catch (err) {
+          if (err && err.name === 'TransactionCanceledException') {
+            throw new AppError(
+              409,
+              'CONCURRENT_MODIFICATION',
+              'Event could not be deleted because it was modified concurrently.'
+            );
+          }
+          throw err;
+        }
+      } else {
+        for (const op of childDeletes) {
+          await docClient.send(new DeleteCommand(op.Delete));
+        }
+        await docClient.send(new DeleteCommand(eventDeleteOp.Delete));
+      }
+
+      res.json({ deleted: true, eventId });
     })
   );
 

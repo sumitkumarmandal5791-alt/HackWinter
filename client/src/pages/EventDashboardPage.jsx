@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
@@ -9,6 +9,7 @@ import {
   LogOut,
   MessageSquareShare,
   Shuffle,
+  Trash2,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -40,6 +41,7 @@ import styles from './EventDashboardPage.module.css';
 
 export default function EventDashboardPage() {
   const { eventId } = useParams();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialWishlistTab = searchParams.get('tab') === 'explore' ? 'explore' : 'wishlist';
   const { showToast } = useToast();
@@ -62,6 +64,8 @@ export default function EventDashboardPage() {
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [completing, setCompleting] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -160,6 +164,22 @@ export default function EventDashboardPage() {
       setError(err.message || 'Could not mark event completed.');
     } finally {
       setCompleting(false);
+    }
+  }
+
+  async function handleDeleteEvent() {
+    setError('');
+    setDeleting(true);
+    try {
+      await api.deleteEvent(eventId);
+      setDeleteConfirmOpen(false);
+      showToast('Event deleted permanently.', 'info');
+      navigate('/events', { replace: true });
+    } catch (err) {
+      setDeleteConfirmOpen(false);
+      setError(err.message || 'Could not delete event.');
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -292,31 +312,42 @@ export default function EventDashboardPage() {
             </div>
           </div>
 
-          {isOrganizer && event.status === 'OPEN' && (
-            <Button
-              variant="festive"
-              loading={runningDraw}
-              disabled={activeCount < 3}
-              onClick={() => setDrawConfirmOpen(true)}
-            >
-              <Shuffle size={16} aria-hidden="true" />
-              Run Secret Santa Draw
-            </Button>
-          )}
-          {isOrganizer && event.status === 'DRAWN' && (
-            <Button variant="secondary" loading={completing} onClick={handleCompleteEvent}>
-              <Check size={16} aria-hidden="true" />
-              Mark Completed
-            </Button>
+          {isOrganizer && (
+            <div className={styles.headerActions}>
+              {event.status === 'OPEN' && (
+                <Button
+                  variant="festive"
+                  loading={runningDraw}
+                  disabled={activeCount < 3}
+                  onClick={() => setDrawConfirmOpen(true)}
+                >
+                  <Shuffle size={16} aria-hidden="true" />
+                  Run Secret Santa Draw
+                </Button>
+              )}
+              {event.status === 'DRAWN' && (
+                <Button variant="secondary" loading={completing} onClick={handleCompleteEvent}>
+                  <Check size={16} aria-hidden="true" />
+                  Mark Completed
+                </Button>
+              )}
+              <Button
+                variant="danger"
+                onClick={() => setDeleteConfirmOpen(true)}
+                aria-label="Delete Event"
+              >
+                <Trash2 size={16} aria-hidden="true" />
+                Delete Event
+              </Button>
+            </div>
           )}
         </div>
 
         {/* 3-Step Visual Lifecycle Stepper */}
         <div className={styles.stepper} aria-label="Event progress">
           <div
-            className={`${styles.step} ${
-              event.status === 'OPEN' ? styles.stepActive : styles.stepDone
-            }`}
+            className={`${styles.step} ${event.status === 'OPEN' ? styles.stepActive : styles.stepDone
+              }`}
           >
             <span className={styles.stepNum}>
               {event.status !== 'OPEN' ? <Check size={13} aria-hidden="true" /> : '1'}
@@ -328,13 +359,12 @@ export default function EventDashboardPage() {
           </div>
 
           <div
-            className={`${styles.step} ${
-              event.status === 'DRAWN'
-                ? styles.stepActive
-                : event.status === 'COMPLETED'
-                  ? styles.stepDone
-                  : ''
-            }`}
+            className={`${styles.step} ${event.status === 'DRAWN'
+              ? styles.stepActive
+              : event.status === 'COMPLETED'
+                ? styles.stepDone
+                : ''
+              }`}
           >
             <span className={styles.stepNum}>
               {event.status === 'COMPLETED' ? <Check size={13} aria-hidden="true" /> : '2'}
@@ -348,9 +378,8 @@ export default function EventDashboardPage() {
           </div>
 
           <div
-            className={`${styles.step} ${
-              event.status === 'COMPLETED' ? styles.stepActive : ''
-            }`}
+            className={`${styles.step} ${event.status === 'COMPLETED' ? styles.stepActive : ''
+              }`}
           >
             <span className={styles.stepNum}>3</span>
             <div>
@@ -640,6 +669,34 @@ export default function EventDashboardPage() {
           {event.status === 'DRAWN'
             ? 'Because the draw has already run, leaving will trigger controlled rematching so your Secret Santa recipient still receives a gift.'
             : 'You will be marked as withdrawn from this event before the draw.'}
+        </p>
+      </Modal>
+
+      {/* Delete Event Confirmation Modal */}
+      <Modal
+        open={deleteConfirmOpen}
+        title={`Delete "${event.name}"?`}
+        onClose={() => {
+          if (!deleting) setDeleteConfirmOpen(false);
+        }}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={deleting}
+              onClick={() => setDeleteConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button variant="danger" loading={deleting} onClick={handleDeleteEvent}>
+              Confirm Delete
+            </Button>
+          </>
+        }
+      >
+        <p style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', margin: 0 }}>
+          Deleting this event permanently removes all participant records, exclusion rules,
+          wishlists, and Secret Santa assignments. This cannot be undone.
         </p>
       </Modal>
     </div>

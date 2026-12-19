@@ -85,6 +85,10 @@ export const api = {
   createEvent: (data) =>
     callDevOrLive('createEvent', [data], () => request('/events', { method: 'POST', body: data })),
   getEvent: (eventId) => callDevOrLive('getEvent', [eventId], () => request(`/events/${eventId}`)),
+  deleteEvent: (eventId) =>
+    callDevOrLive('deleteEvent', [eventId], () =>
+      request(`/events/${encodeURIComponent(eventId)}`, { method: 'DELETE' })
+    ),
 
   getInvite: (inviteCode) =>
     callDevOrLive('getInvite', [inviteCode], () =>

@@ -6,8 +6,8 @@ import UpcomingEventsPanel, {
   getUpcomingEvents,
 } from '../src/components/dashboard/UpcomingEventsPanel';
 
-describe('Milestone 6: Upcoming 5 Events Panel', () => {
-  it('sorts chronologically, excludes completed/cancelled/withdrawn, and caps at 5 items', () => {
+describe('Milestone 6: Upcoming 3 Events Panel', () => {
+  it('sorts chronologically, excludes completed/cancelled/withdrawn, and caps at 3 items', () => {
     const refDate = new Date(2026, 11, 19); // Dec 19, 2026
     const rawEvents = [
       { eventId: 'past', name: 'Past Swap', exchangeDate: '2026-12-10', status: 'OPEN', isOrganizer: true },
@@ -29,8 +29,8 @@ describe('Milestone 6: Upcoming 5 Events Panel', () => {
       { eventId: 'e4', name: 'Christmas Day', exchangeDate: '2026-12-25', status: 'DRAWN', isOrganizer: true, participantStatus: 'ACTIVE' },
     ];
 
-    const result = getUpcomingEvents(rawEvents, 5, refDate);
-    expect(result.map((e) => e.eventId)).toEqual(['e1', 'e2', 'e3', 'e4', 'e5']);
+    const result = getUpcomingEvents(rawEvents, 3, refDate);
+    expect(result.map((e) => e.eventId)).toEqual(['e1', 'e2', 'e3']);
     expect(getDayCountdownText('2026-12-19', refDate)).toBe('Today');
     expect(getDayCountdownText('2026-12-20', refDate)).toBe('In 1 day');
     expect(getDayCountdownText('2026-12-25', refDate)).toBe('In 6 days');
@@ -43,7 +43,7 @@ describe('Milestone 6: Upcoming 5 Events Panel', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('heading', { name: 'Upcoming 5 Events' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Upcoming Events' })).toBeInTheDocument();
     expect(screen.getByText('No upcoming exchanges yet')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Create Event' })).toHaveAttribute('href', '/events/new');
   });

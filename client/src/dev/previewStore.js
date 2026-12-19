@@ -173,6 +173,21 @@ export const previewApi = {
     return { event };
   },
 
+  async deleteEvent(eventId) {
+    const state = loadState();
+    const ev = state.events.find((e) => e.eventId === eventId);
+    if (!ev) throw makeError(404, 'EVENT_NOT_FOUND', 'Event not found.');
+    if (ev.organizerId !== state.user.userId) {
+      throw makeError(403, 'FORBIDDEN', 'Only the event organizer can delete this event.');
+    }
+    state.events = state.events.filter((e) => e.eventId !== eventId);
+    delete state.participants[eventId];
+    delete state.restrictions[eventId];
+    delete state.assignments[eventId];
+    saveState(state);
+    return { deleted: true, eventId };
+  },
+
   async getEvent(eventId) {
     const state = loadState();
     const ev = state.events.find((e) => e.eventId === eventId);

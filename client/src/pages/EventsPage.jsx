@@ -3,8 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CalendarDays, Heart, PlusCircle } from 'lucide-react';
 import { motion } from 'motion/react';
 import { api } from '../api/apiClient';
+import { useToast } from '../context/ToastContext';
 import emptyTreeImg from '../assets/illustrations/empty-tree.jpg';
-import { Alert, Button, EmptyState, SkeletonCard } from '../components/common';
+import { Alert, Button, EmptyState, Modal, SkeletonCard } from '../components/common';
 import EventCard from '../components/events/EventCard';
 import { pageVariants } from '../animations/motion/variants';
 import styles from './EventsPage.module.css';
@@ -12,11 +13,14 @@ import styles from './EventsPage.module.css';
 export default function EventsPage() {
   const [searchParams] = useSearchParams();
   const isWishlistView = searchParams.get('view') === 'wishlists';
+  const { showToast } = useToast();
 
   const [events, setEvents] = useState([]);
   const [filter, setFilter] = useState('active'); // 'active' | 'completed' | 'all'
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadEvents = useCallback(async () => {
     setLoading(true);
@@ -34,6 +38,23 @@ export default function EventsPage() {
   useEffect(() => {
     loadEvents();
   }, [loadEvents]);
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setError('');
+    setDeleting(true);
+    try {
+      await api.deleteEvent(deleteTarget.eventId);
+      setEvents((prev) => prev.filter((ev) => ev.eventId !== deleteTarget.eventId));
+      showToast(`Deleted "${deleteTarget.name}".`, 'info');
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteTarget(null);
+      setError(err.message || 'Could not delete event.');
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   const activeEvents = events.filter((ev) => ev.status !== 'COMPLETED');
   const completedEvents = events.filter((ev) => ev.status === 'COMPLETED');
@@ -140,10 +161,41 @@ export default function EventsPage() {
       ) : (
         <div className={styles.grid}>
           {visibleEvents.map((ev) => (
-            <EventCard key={ev.eventId} event={ev} />
+            <EventCard
+              key={ev.eventId}
+              event={ev}
+              onDelete={ev.isOrganizer ? (target) => setDeleteTarget(target) : undefined}
+            />
           ))}
         </div>
       )}
+
+      <Modal
+        open={Boolean(deleteTarget)}
+        title={deleteTarget ? `Delete "${deleteTarget.name}"?` : 'Delete Event?'}
+        onClose={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={deleting}
+              onClick={() => setDeleteTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button variant="danger" loading={deleting} onClick={handleConfirmDelete}>
+              Confirm Delete
+            </Button>
+          </>
+        }
+      >
+        <p style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', margin: 0 }}>
+          This permanently deletes the event, participants, exclusion rules, wishlists, and any
+          Secret Santa assignments. This action cannot be undone.
+        </p>
+      </Modal>
     </motion.div>
   );
 }

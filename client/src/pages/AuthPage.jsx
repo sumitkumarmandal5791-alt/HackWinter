@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { Alert, Button, Card, Input } from '../components/common';
+import {
+  AuthCard,
+  AuthLayout,
+  LoginForm,
+  PasswordInput,
+  RegisterForm,
+} from '../components/auth';
+import { Alert, Button } from '../components/common';
+import cardStyles from '../components/auth/AuthCard.module.css';
 import styles from './AuthPage.module.css';
 
 const MODES = ['login', 'register', 'verify', 'forgot', 'reset'];
+const REMEMBERED_EMAIL_KEY = 'secret_santa_remembered_email';
 
 export default function AuthPage() {
   const {
@@ -27,8 +36,23 @@ export default function AuthPage() {
   const [mode, setMode] = useState(MODES.includes(initialMode) ? initialMode : 'login');
 
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => {
+    try {
+      return localStorage.getItem(REMEMBERED_EMAIL_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [rememberMe, setRememberMe] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem(REMEMBERED_EMAIL_KEY));
+    } catch {
+      return false;
+    }
+  });
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [confirmError, setConfirmError] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [code, setCode] = useState('');
 
@@ -42,6 +66,7 @@ export default function AuthPage() {
       setMode(paramMode);
       setError('');
       setInfo('');
+      setConfirmError('');
     }
   }, [searchParams]);
 
@@ -49,12 +74,14 @@ export default function AuthPage() {
     setMode(nextMode);
     setError('');
     setInfo('');
+    setConfirmError('');
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
     setInfo('');
+    setConfirmError('');
 
     const cleanEmail = email.trim();
     if (!cleanEmail) {
@@ -62,9 +89,30 @@ export default function AuthPage() {
       return;
     }
 
+    if (mode === 'register') {
+      if (!name.trim()) {
+        setError('Full name is required.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setConfirmError('Passwords do not match.');
+        return;
+      }
+    }
+
     setBusy(true);
     try {
       if (mode === 'login') {
+        try {
+          if (rememberMe) {
+            localStorage.setItem(REMEMBERED_EMAIL_KEY, cleanEmail);
+          } else {
+            localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+          }
+        } catch {
+          // ignore storage errors
+        }
+
         const res = await login(cleanEmail, password);
         if (res?.nextStep?.signInStep === 'CONFIRM_SIGN_UP') {
           setMode('verify');
@@ -73,11 +121,6 @@ export default function AuthPage() {
           navigate(redirectTo, { replace: true });
         }
       } else if (mode === 'register') {
-        if (!name.trim()) {
-          setError('Full name is required.');
-          setBusy(false);
-          return;
-        }
         const res = await register({ email: cleanEmail, password, name: name.trim() });
         if (res.isSignUpComplete) {
           await login(cleanEmail, password);
@@ -125,169 +168,143 @@ export default function AuthPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <Card className={styles.card}>
-        <div className={styles.header}>
-          <h1 className={styles.title}>
-            {mode === 'login' && 'Welcome back'}
-            {mode === 'register' && 'Create your account'}
-            {mode === 'verify' && 'Verify your email'}
-            {mode === 'forgot' && 'Reset your password'}
-            {mode === 'reset' && 'Set a new password'}
-          </h1>
-          <p className={styles.subtitle}>
-            Secured with Amazon Cognito authentication
-          </p>
-        </div>
-
-        {(mode === 'login' || mode === 'register') && (
-          <div className={styles.tabs} role="tablist" aria-label="Authentication mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'login'}
-              onClick={() => switchMode('login')}
-              className={`${styles.tab} ${mode === 'login' ? styles.tabActive : ''}`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'register'}
-              onClick={() => switchMode('register')}
-              className={`${styles.tab} ${mode === 'register' ? styles.tabActive : ''}`}
-            >
-              Create Account
-            </button>
+    <AuthLayout>
+      <AuthCard mode={mode} onSwitchMode={switchMode}>
+        {(error || info || !isConfigured) && (
+          <div className={styles.alertStack}>
+            {!isConfigured && (
+              <Alert tone="warning">
+                Configure <code>VITE_COGNITO_USER_POOL_ID</code> and{' '}
+                <code>VITE_COGNITO_CLIENT_ID</code> in <code>client/.env</code> to enable Cognito.
+              </Alert>
+            )}
+            {error && <Alert tone="error">{error}</Alert>}
+            {info && <Alert tone="success">{info}</Alert>}
           </div>
         )}
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-          {!isConfigured && (
-            <Alert tone="warning">
-              Configure <code>VITE_COGNITO_USER_POOL_ID</code> and{' '}
-              <code>VITE_COGNITO_CLIENT_ID</code> in <code>client/.env</code> to enable Cognito.
-            </Alert>
-          )}
-          {error && <Alert tone="error">{error}</Alert>}
-          {info && <Alert tone="success">{info}</Alert>}
-        </div>
-
-        <form onSubmit={handleSubmit} className={styles.form} style={{ marginTop: '1rem' }}>
-          {mode === 'register' && (
-            <Input
-              id="auth-name"
-              label="Full Name"
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Alex Rivera"
-            />
-          )}
-
-          <Input
-            id="auth-email"
-            label="Email Address"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+        {mode === 'login' && (
+          <LoginForm
+            email={email}
+            onEmailChange={setEmail}
+            password={password}
+            onPasswordChange={setPassword}
+            rememberMe={rememberMe}
+            onRememberMeChange={setRememberMe}
+            busy={busy}
+            isConfigured={isConfigured}
+            onForgotClick={() => switchMode('forgot')}
+            onVerifyClick={() => switchMode('verify')}
+            onSwitchToRegister={() => switchMode('register')}
+            onSubmit={handleSubmit}
           />
+        )}
 
-          {(mode === 'login' || mode === 'register') && (
-            <Input
-              id="auth-password"
-              label="Password"
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 8 characters"
-              hint={
-                mode === 'register'
-                  ? 'Include uppercase, lowercase, and at least one number.'
-                  : undefined
-              }
-            />
-          )}
-
-          {(mode === 'verify' || mode === 'reset') && (
-            <Input
-              id="auth-code"
-              label="Verification Code"
-              type="text"
-              mono
-              required
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="6-digit code"
-            />
-          )}
-
-          {mode === 'reset' && (
-            <Input
-              id="auth-new-password"
-              label="New Password"
-              type="password"
-              required
-              minLength={8}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Minimum 8 characters"
-            />
-          )}
-
-          {mode === 'login' && (
-            <div className={styles.linksRow}>
-              <button
-                type="button"
-                className={styles.textBtn}
-                onClick={() => switchMode('forgot')}
-              >
-                Forgot password?
-              </button>
-              <button
-                type="button"
-                className={styles.textBtn}
-                onClick={() => switchMode('verify')}
-              >
-                Have a verification code?
-              </button>
-            </div>
-          )}
-
-          <Button type="submit" loading={busy} fullWidth disabled={!isConfigured}>
-            {mode === 'login' && 'Sign In'}
-            {mode === 'register' && 'Create Account'}
-            {mode === 'verify' && 'Verify Email'}
-            {mode === 'forgot' && 'Send Reset Code'}
-            {mode === 'reset' && 'Update Password'}
-          </Button>
-        </form>
+        {mode === 'register' && (
+          <RegisterForm
+            name={name}
+            onNameChange={setName}
+            email={email}
+            onEmailChange={setEmail}
+            password={password}
+            onPasswordChange={(val) => {
+              setPassword(val);
+              if (confirmError) setConfirmError('');
+            }}
+            confirmPassword={confirmPassword}
+            onConfirmPasswordChange={(val) => {
+              setConfirmPassword(val);
+              if (confirmError) setConfirmError('');
+            }}
+            confirmError={confirmError}
+            busy={busy}
+            isConfigured={isConfigured}
+            onSwitchToLogin={() => switchMode('login')}
+            onSubmit={handleSubmit}
+          />
+        )}
 
         {(mode === 'verify' || mode === 'forgot' || mode === 'reset') && (
-          <div className={styles.footerActions}>
-            {mode === 'verify' && (
-              <div style={{ marginBottom: '0.6rem' }}>
-                <button type="button" className={styles.textBtn} onClick={handleResend}>
-                  Resend verification code
-                </button>
+          <>
+            <form onSubmit={handleSubmit} className={cardStyles.form}>
+              <div className={cardStyles.fieldGroup}>
+                <label htmlFor="auth-email" className={cardStyles.fieldLabel}>
+                  Email Address
+                </label>
+                <input
+                  id="auth-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className={cardStyles.textInput}
+                />
               </div>
-            )}
-            <button type="button" className={styles.textBtn} onClick={() => switchMode('login')}>
-              Back to Sign In
-            </button>
-          </div>
+
+              {(mode === 'verify' || mode === 'reset') && (
+                <div className={cardStyles.fieldGroup}>
+                  <label htmlFor="auth-code" className={cardStyles.fieldLabel}>
+                    Verification Code
+                  </label>
+                  <input
+                    id="auth-code"
+                    type="text"
+                    required
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="6-digit code"
+                    className={`${cardStyles.textInput} ${cardStyles.monoInput}`}
+                  />
+                </div>
+              )}
+
+              {mode === 'reset' && (
+                <PasswordInput
+                  id="auth-new-password"
+                  label="New Password"
+                  required
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Minimum 8 characters"
+                />
+              )}
+
+              <button
+                type="submit"
+                disabled={!isConfigured || busy}
+                className={cardStyles.primaryBtn}
+              >
+                {mode === 'verify' && (busy ? 'Verifying…' : 'Verify Email')}
+                {mode === 'forgot' && (busy ? 'Sending…' : 'Send Reset Code')}
+                {mode === 'reset' && (busy ? 'Updating…' : 'Update Password')}
+              </button>
+            </form>
+
+            <div className={styles.footerActions}>
+              {mode === 'verify' && (
+                <div className={styles.resendWrap}>
+                  <button type="button" className={cardStyles.linkBtn} onClick={handleResend}>
+                    Resend verification code
+                  </button>
+                </div>
+              )}
+              <button
+                type="button"
+                className={cardStyles.linkBtn}
+                onClick={() => switchMode('login')}
+              >
+                Back to Sign In
+              </button>
+            </div>
+          </>
         )}
 
         {isDevPreview && (
-          <div className={styles.footerActions} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          <div className={`${styles.footerActions} ${styles.devPreviewBox}`}>
             <Alert tone="warning">
-              <strong>Local DEV Preview Mode active</strong> (automatically disabled in production builds).
+              <strong>Local DEV Preview Mode active</strong> (disabled in production builds).
             </Alert>
             <Button
               variant="secondary"
@@ -311,7 +328,7 @@ export default function AuthPage() {
             </Button>
           </div>
         )}
-      </Card>
-    </div>
+      </AuthCard>
+    </AuthLayout>
   );
 }

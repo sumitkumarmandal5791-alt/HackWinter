@@ -21,6 +21,13 @@
   gap: 1rem;
 }
 
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
 .titleRow {
   display: flex;
   flex-wrap: wrap;

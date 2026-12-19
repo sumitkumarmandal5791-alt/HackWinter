@@ -407,11 +407,17 @@ Resources:
             TableName: !Ref EventsTable
         - DynamoDBCrudPolicy:
             TableName: !Ref ParticipantsTable
-        - DynamoDBReadPolicy:
+        - DynamoDBCrudPolicy:
             TableName: !Ref RestrictionsTable
         - DynamoDBCrudPolicy:
             TableName: !Ref AssignmentsTable
       Events:
+        DeleteEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}
+            Method: DELETE
         LeaveEvent:
           Type: HttpApi
           Properties:

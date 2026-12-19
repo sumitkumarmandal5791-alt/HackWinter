@@ -27,3 +27,8 @@ if (typeof window !== 'undefined' && typeof window.localStorage?.clear !== 'func
   Object.defineProperty(window, 'localStorage', { value: storageStub, configurable: true });
   Object.defineProperty(globalThis, 'localStorage', { value: storageStub, configurable: true });
 }
+
+if (typeof globalThis.requestAnimationFrame !== 'function') {
+  globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(Date.now()), 16);
+  globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
+}

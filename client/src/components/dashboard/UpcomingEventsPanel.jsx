@@ -24,7 +24,7 @@ export function getDayCountdownText(exchangeDate, now = new Date()) {
   return `In ${diffDays} days`;
 }
 
-export function getUpcomingEvents(events, limit = 5, now = new Date()) {
+export function getUpcomingEvents(events, limit = 3, now = new Date()) {
   if (!Array.isArray(events)) return [];
   const todayKey = getTodayDateKey(now);
 
@@ -58,7 +58,7 @@ export function getUpcomingEvents(events, limit = 5, now = new Date()) {
 
 export default function UpcomingEventsPanel({ events = [], loading = false, referenceDate }) {
   const now = referenceDate || new Date();
-  const upcoming = getUpcomingEvents(events, 5, now);
+  const upcoming = getUpcomingEvents(events, 3, now);
 
   return (
     <Card className={styles.panel} aria-labelledby="upcoming-events-heading">
@@ -66,7 +66,7 @@ export default function UpcomingEventsPanel({ events = [], loading = false, refe
         <span className={styles.titleGroup}>
           <CalendarClock size={17} className={styles.headerIcon} aria-hidden="true" />
           <h2 id="upcoming-events-heading" className={styles.title}>
-            Upcoming 5 Events
+            Upcoming Events
           </h2>
         </span>
         {events.length > 0 && (
@@ -119,22 +119,21 @@ export default function UpcomingEventsPanel({ events = [], loading = false, refe
                     }`}
                     aria-hidden="true"
                   >
-                    <Gift size={15} />
+                    <Gift size={13} />
                   </span>
 
                   <div className={styles.itemBody}>
                     <div className={styles.itemTop}>
                       <span className={styles.itemName}>{ev.name}</span>
-                      <ChevronRight size={14} className={styles.chevron} aria-hidden="true" />
+                      <span className={styles.itemRight}>
+                        <Badge tone={statusBadgeTone(ev.status)}>{ev.status}</Badge>
+                        <ChevronRight size={13} className={styles.chevron} aria-hidden="true" />
+                      </span>
                     </div>
 
                     <div className={styles.itemMeta}>
                       <span>{dateText}</span>
                       {countdown && <span className={styles.countdown}>{countdown}</span>}
-                    </div>
-
-                    <div className={styles.itemTags}>
-                      <Badge tone={statusBadgeTone(ev.status)}>{ev.status}</Badge>
                       <span className={styles.rolePill}>{roleLabel}</span>
                     </div>
                   </div>

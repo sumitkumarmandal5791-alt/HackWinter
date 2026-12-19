@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useAuth } from '../auth/AuthContext';
-import { Alert, Avatar, Button } from '../components/common';
+import sidebarTreeImg from '../assets/illustrations/sidebar-tree.png';
+import { Alert, Avatar } from '../components/common';
 import styles from './AppLayout.module.css';
 
 const NAV_ITEMS = [
@@ -76,19 +77,29 @@ function SidebarContent({ user, logout, onNavigate }) {
       </nav>
 
       <div className={styles.sidebarFooter}>
-        {user && (
-          <Link to="/profile" className={styles.userCard} onClick={onNavigate}>
-            <Avatar name={user.name || user.email} size="sm" />
-            <div className={styles.userMeta}>
-              {user.name && <div className={styles.userName}>{user.name}</div>}
-              {user.email && <span className={styles.userEmail}>{user.email}</span>}
-            </div>
-          </Link>
-        )}
-        <Button variant="ghost" size="sm" fullWidth onClick={logout} className={styles.logoutBtn}>
-          <LogOut size={15} aria-hidden="true" />
-          Sign Out
-        </Button>
+        <div className={styles.profileTreeCard}>
+          <img
+            src={sidebarTreeImg}
+            alt=""
+            aria-hidden="true"
+            className={styles.footerTreeImg}
+          />
+
+          {user && (
+            <Link to="/profile" className={styles.userCard} onClick={onNavigate}>
+              <Avatar name={user.name || user.email} size="sm" />
+              <div className={styles.userMeta}>
+                <div className={styles.userName}>{user.name || 'Secret Santa Member'}</div>
+                {user.email && <span className={styles.userEmail}>{user.email}</span>}
+              </div>
+            </Link>
+          )}
+
+          <button type="button" onClick={logout} className={styles.logoutBtn}>
+            <LogOut size={15} aria-hidden="true" />
+            <span>Sign Out</span>
+          </button>
+        </div>
       </div>
     </>
   );

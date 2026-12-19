@@ -1,44 +1,25 @@
-import { useState } from 'react';
-import {
-  BookOpen,
-  Briefcase,
-  Coffee,
-  ExternalLink,
-  Flame,
-  FlaskConical,
-  Gamepad2,
-  Gift,
-  Headphones,
-  Lamp,
-  Palette,
-  Puzzle,
-  Sparkles,
-  Watch,
-} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ExternalLink, Search, X } from 'lucide-react';
 import { motion } from 'motion/react';
-import { GIFT_CATEGORIES, getGiftsByCategory } from '../../services/gifts';
+import { GIFT_CATEGORIES, filterGifts } from '../../services/gifts';
 import { cardInteractiveMotion } from '../../animations/motion/variants';
 import styles from './GiftIdeasSection.module.css';
 
-const ICON_MAP = {
-  BookOpen,
-  Briefcase,
-  Coffee,
-  Flame,
-  FlaskConical,
-  Gamepad2,
-  Gift,
-  Headphones,
-  Lamp,
-  Palette,
-  Puzzle,
-  Sparkles,
-  Watch,
-};
-
 export default function GiftIdeasSection() {
   const [activeCategory, setActiveCategory] = useState('ALL');
-  const items = getGiftsByCategory(activeCategory);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const items = useMemo(
+    () => filterGifts({ category: activeCategory, query: searchQuery }),
+    [activeCategory, searchQuery]
+  );
+
+  const hasFilters = activeCategory !== 'ALL' || searchQuery.trim().length > 0;
+
+  const handleReset = () => {
+    setActiveCategory('ALL');
+    setSearchQuery('');
+  };
 
   return (
     <section className={styles.section} aria-labelledby="gift-ideas-heading">
@@ -52,88 +33,111 @@ export default function GiftIdeasSection() {
           </p>
         </div>
 
-        <div className={styles.tabs} role="tablist" aria-label="Gift categories">
-          {GIFT_CATEGORIES.map((cat) => {
-            const selected = activeCategory === cat.id;
-            return (
+        <div className={styles.controls}>
+          <div className={styles.searchWrap}>
+            <label htmlFor="gift-ideas-search" className={styles.srOnly}>
+              Search gift products by name or category
+            </label>
+            <Search size={15} className={styles.searchIcon} aria-hidden="true" />
+            <input
+              id="gift-ideas-search"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search gifts or categories..."
+              className={styles.searchInput}
+            />
+            {searchQuery && (
               <button
-                key={cat.id}
                 type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setActiveCategory(cat.id)}
-                className={`${styles.tab} ${selected ? styles.tabActive : ''}`}
+                onClick={() => setSearchQuery('')}
+                className={styles.clearBtn}
+                aria-label="Clear gift search"
               >
-                {cat.label}
+                <X size={14} aria-hidden="true" />
               </button>
-            );
-          })}
+            )}
+          </div>
+
+          <div className={styles.tabs} role="tablist" aria-label="Gift categories">
+            {GIFT_CATEGORIES.map((cat) => {
+              const selected = activeCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setActiveCategory(cat.id)}
+                  className={`${styles.tab} ${selected ? styles.tabActive : ''}`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <motion.div
-        key={activeCategory}
-        className={styles.grid}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18, ease: 'easeOut' }}
-      >
-        {items.map((item) => {
-          const IconComponent = ICON_MAP[item.iconName] || Gift;
-          const accentClass =
-            item.accent === 'pink'
-              ? styles.mediaPink
-              : item.accent === 'sage'
-                ? styles.mediaSage
-                : styles.mediaCream;
+      {items.length === 0 ? (
+        <div className={styles.emptyState}>
+          <p className={styles.emptyText}>No gift products match your search or selected category.</p>
+          {hasFilters && (
+            <button type="button" onClick={handleReset} className={styles.resetBtn}>
+              Show all gift ideas
+            </button>
+          )}
+        </div>
+      ) : (
+        <motion.div
+          key={`${activeCategory}-${searchQuery.trim().toLowerCase()}`}
+          className={styles.grid}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18, ease: 'easeOut' }}
+        >
+          {items.map((item) => {
+            const hasVerifiedPrice = Boolean(item.price);
 
-          return (
-            <motion.article
-              key={item.id}
-              className={styles.card}
-              {...cardInteractiveMotion}
-            >
-              <div className={`${styles.mediaBox} ${accentClass}`}>
-                {item.imageUrl ? (
-                  <img
-                    src={item.imageUrl}
-                    alt={item.title}
-                    className={styles.productImg}
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className={styles.iconStage} aria-hidden="true">
-                    <span className={styles.iconRing}>
-                      <IconComponent size={28} />
-                    </span>
+            return (
+              <motion.article
+                key={item.id}
+                className={styles.card}
+                {...cardInteractiveMotion}
+              >
+                <img
+                  src={item.imageUrl}
+                  alt={item.name}
+                  className={styles.productImg}
+                  loading="lazy"
+                />
+
+                <span className={styles.categoryBadge}>{item.category}</span>
+
+                <div className={styles.overlay}>
+                  <h3 className={styles.title}>{item.name}</h3>
+                  <p className={styles.description}>{item.description}</p>
+
+                  <div className={styles.cardFooter}>
+                    {hasVerifiedPrice && (
+                      <span className={styles.price}>{item.price}</span>
+                    )}
+                    <a
+                      href={item.productUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`${styles.amazonBtn} ${!hasVerifiedPrice ? styles.amazonBtnFull : ''}`}
+                    >
+                      <span>View on Amazon</span>
+                      <ExternalLink size={13} aria-hidden="true" />
+                    </a>
                   </div>
-                )}
-                <span className={styles.categoryPill}>{item.categoryLabel}</span>
-              </div>
-
-              <div className={styles.cardBody}>
-                <div className={styles.titleRow}>
-                  <h3 className={styles.title}>{item.title}</h3>
                 </div>
-                <p className={styles.description}>{item.description}</p>
-              </div>
-
-              <div className={styles.cardFooter}>
-                <span className={styles.price}>{item.priceLabel}</span>
-                <a
-                  href={item.amazonUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={styles.amazonBtn}
-                >
-                  <span>View on Amazon</span>
-                  <ExternalLink size={13} aria-hidden="true" />
-                </a>
-              </div>
-            </motion.article>
-          );
-        })}
-      </motion.div>
+              </motion.article>
+            );
+          })}
+        </motion.div>
+      )}
     </section>
   );
 }

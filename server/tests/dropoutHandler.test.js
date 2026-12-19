@@ -251,4 +251,51 @@ describe('Milestone 6: DropoutFunction transactional & privacy integration', () 
     assert.equal(matchAfterCancel.status, 409);
     assert.equal(matchAfterCancel.data.error.code, 'DRAW_NOT_READY');
   });
+
+  it('allows only organizer to delete an event and removes participants, restrictions, and assignments', async () => {
+    const event = await createDrawnEvent(users, [
+      { giverId: 'u-1', receiverId: 'u-2', bidirectional: true },
+    ]);
+
+    // Non-organizer cannot delete
+    const forbiddenRes = await invokeDropout(`/events/${event.eventId}`, {
+      method: 'DELETE',
+      user: users[0],
+    });
+    assert.equal(forbiddenRes.status, 403);
+    assert.equal(forbiddenRes.data.error.code, 'FORBIDDEN');
+
+    // Organizer deletes the event cleanly
+    const delRes = await invokeDropout(`/events/${event.eventId}`, {
+      method: 'DELETE',
+      user: organizer,
+    });
+    assert.equal(delRes.status, 200);
+    assert.equal(delRes.data.deleted, true);
+    assert.equal(delRes.data.eventId, event.eventId);
+
+    // Event, participants, restrictions, and assignments are all removed
+    assert.equal(docClient._store.get(config.tables.events).has(event.eventId), false);
+    for (const u of users) {
+      assert.equal(
+        docClient._store.get(config.tables.participants).has(`${event.eventId}#${u.userId}`),
+        false
+      );
+      assert.equal(
+        docClient._store.get(config.tables.assignments).has(`${event.eventId}#${u.userId}`),
+        false
+      );
+    }
+    assert.equal(
+      docClient._store.get(config.tables.restrictions).has(`${event.eventId}#u-1#u-2`),
+      false
+    );
+
+    // Deleting again returns 404
+    const notFoundRes = await invokeDropout(`/events/${event.eventId}`, {
+      method: 'DELETE',
+      user: organizer,
+    });
+    assert.equal(notFoundRes.status, 404);
+  });
 });
