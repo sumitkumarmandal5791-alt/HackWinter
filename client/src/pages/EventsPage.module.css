@@ -13,8 +13,10 @@
 }
 
 .heading {
-  font-size: 1.6rem;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
   font-weight: 700;
+  color: var(--text-primary);
 }
 
 .sub {
@@ -23,32 +25,61 @@
   margin-top: 0.2rem;
 }
 
+.wishlistBanner {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--color-pink-soft);
+  border: 1px solid rgba(183, 25, 45, 0.16);
+  color: #4A2834;
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.wishlistIcon {
+  color: var(--color-red);
+  flex-shrink: 0;
+}
+
 .tabs {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 0.35rem;
   background-color: var(--bg-subtle);
   padding: 0.3rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
   align-self: flex-start;
 }
 
 .tab {
-  min-height: 36px;
-  padding: 0.35rem 0.9rem;
+  min-height: 34px;
+  padding: 0.35rem 0.95rem;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: transparent;
   font-family: var(--font-sans);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tab:hover {
+  color: var(--text-primary);
 }
 
 .tabActive {
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
+  background-color: var(--color-red);
+  color: var(--text-inverse);
   box-shadow: var(--shadow-xs);
+}
+
+.tabActive:hover {
+  color: var(--text-inverse);
 }
 
 .grid {

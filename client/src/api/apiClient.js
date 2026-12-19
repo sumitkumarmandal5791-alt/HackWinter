@@ -101,6 +101,32 @@ export const api = {
     callDevOrLive('updateMyWishlist', [eventId, items], () =>
       request(`/events/${eventId}/my-wishlist`, { method: 'PUT', body: { items } })
     ),
+  addWishlistItem: (eventId, item) =>
+    callDevOrLive('addWishlistItem', [eventId, item], () =>
+      request(`/events/${eventId}/my-wishlist/items`, { method: 'POST', body: item })
+    ),
+  deleteWishlistItem: (eventId, itemId) =>
+    callDevOrLive('deleteWishlistItem', [eventId, itemId], () =>
+      request(`/events/${eventId}/my-wishlist/items/${encodeURIComponent(itemId)}`, {
+        method: 'DELETE',
+      })
+    ),
+
+  searchProducts: (params = {}) =>
+    callDevOrLive('searchProducts', [params], () => {
+      const qs = new URLSearchParams();
+      if (params.q) qs.set('q', params.q);
+      if (params.category && params.category !== 'ALL') qs.set('category', params.category);
+      if (params.minPrice !== undefined && params.minPrice !== '') {
+        qs.set('minPrice', String(params.minPrice));
+      }
+      if (params.maxPrice !== undefined && params.maxPrice !== '') {
+        qs.set('maxPrice', String(params.maxPrice));
+      }
+      if (params.page) qs.set('page', String(params.page));
+      const query = qs.toString();
+      return request(`/products/search${query ? `?${query}` : ''}`);
+    }),
 
   listRestrictions: (eventId) =>
     callDevOrLive('listRestrictions', [eventId], () => request(`/events/${eventId}/restrictions`)),

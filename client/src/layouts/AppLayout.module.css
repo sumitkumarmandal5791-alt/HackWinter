@@ -4,7 +4,7 @@
   background-color: var(--bg-page);
 }
 
-/* Desktop Sidebar */
+/* Desktop Sidebar — Pastel Pink Identity */
 .sidebar {
   display: none;
 }
@@ -13,78 +13,162 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.05rem;
   color: var(--text-primary);
   text-decoration: none;
-  padding: 0.25rem 0.4rem 1.25rem;
+  padding: 0.35rem 0.45rem 1.4rem;
 }
 
 .brand:hover {
   text-decoration: none;
 }
 
+.mobileBrand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.mobileBrand:hover {
+  text-decoration: none;
+}
+
 .brandIcon {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-md);
-  background-color: var(--color-forest);
+  background-color: var(--color-red);
   color: var(--text-inverse);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(183, 25, 45, 0.24);
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.brandName {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.brandTag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-red);
+  margin-top: 0.15rem;
 }
 
 .navList {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.3rem;
   flex: 1;
 }
 
 .navItem {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
+  display: block;
   min-height: 42px;
-  padding: 0.55rem 0.8rem;
+  padding: 0.58rem 0.85rem;
   border-radius: var(--radius-md);
   font-size: 0.9rem;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: #4A2834;
   text-decoration: none;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.navItemInner {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
 }
 
 .navItem:hover {
-  background-color: var(--bg-subtle);
+  background-color: rgba(255, 255, 255, 0.55);
   color: var(--text-primary);
   text-decoration: none;
 }
 
 .navItemActive {
-  background-color: var(--color-forest-tint);
-  color: var(--color-forest);
+  background-color: var(--color-red);
+  color: var(--text-inverse);
   font-weight: 600;
+  box-shadow: 0 6px 14px rgba(183, 25, 45, 0.24);
+}
+
+.navItemActive:hover {
+  background-color: var(--color-red-hover);
+  color: var(--text-inverse);
 }
 
 .sidebarFooter {
-  border-top: 1px solid var(--border-subtle);
-  padding-top: 0.9rem;
+  border-top: 1px solid rgba(183, 25, 45, 0.14);
+  padding-top: 0.95rem;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.65rem;
+}
+
+.userCard {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.4rem;
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.userCard:hover {
+  background-color: rgba(255, 255, 255, 0.5);
+  text-decoration: none;
+}
+
+.userMeta {
+  min-width: 0;
+  flex: 1;
+}
+
+.userName {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .userEmail {
-  font-size: 0.78rem;
-  color: var(--text-muted);
+  display: block;
+  font-size: 0.74rem;
+  color: #6B4A55;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 0 0.4rem;
+}
+
+.logoutBtn {
+  justify-content: flex-start;
+  color: #5C2837;
+}
+
+.logoutBtn:hover {
+  background-color: rgba(255, 255, 255, 0.55);
+  color: var(--color-red);
 }
 
 /* Main Content Area */
@@ -101,8 +185,8 @@
   z-index: 30;
   height: var(--topbar-height);
   padding: 0 1rem;
-  background-color: var(--bg-surface);
-  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-sidebar);
+  border-bottom: 1px solid rgba(183, 25, 45, 0.12);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -112,8 +196,8 @@
   width: 40px;
   height: 40px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
+  border: 1px solid rgba(183, 25, 45, 0.16);
+  background-color: rgba(255, 255, 255, 0.72);
   color: var(--text-primary);
   display: inline-flex;
   align-items: center;
@@ -124,19 +208,25 @@
 .mobileDrawerBackdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(31, 36, 33, 0.45);
+  background-color: rgba(16, 27, 50, 0.45);
   z-index: 50;
   display: flex;
 }
 
 .mobileDrawer {
-  width: 270px;
+  width: 265px;
   height: 100%;
-  background-color: var(--bg-surface);
+  background-color: var(--bg-sidebar);
   padding: 1.15rem;
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-md);
+}
+
+.drawerCloseRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.4rem;
 }
 
 .configNotice {
@@ -146,9 +236,9 @@
 .main {
   flex: 1;
   width: 100%;
-  max-width: var(--container-max);
+  max-width: 1340px;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 2.5rem;
+  padding: 1.25rem 1rem 2.5rem;
 }
 
 @media (min-width: 1024px) {
@@ -157,9 +247,9 @@
     top: 0;
     height: 100vh;
     width: var(--sidebar-width);
-    background-color: var(--bg-surface);
-    border-right: 1px solid var(--border-subtle);
-    padding: 1.25rem 0.9rem;
+    background-color: var(--bg-sidebar);
+    border-right: 1px solid rgba(183, 25, 45, 0.12);
+    padding: 1.35rem 0.9rem;
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
@@ -170,6 +260,6 @@
   }
 
   .main {
-    padding: 2rem 2rem 3rem;
+    padding: 1.75rem 1.75rem 3rem;
   }
 }

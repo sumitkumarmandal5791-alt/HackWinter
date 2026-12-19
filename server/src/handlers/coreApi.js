@@ -5,6 +5,7 @@ const cors = require('cors');
 const { getConfig } = require('../config/env');
 const { getDynamoDocumentClient } = require('../db/dynamoClient');
 const { createSecretSantaRepo } = require('../repositories/secretSantaRepo');
+const { createAmazonProductService } = require('../services/amazonProductService');
 const { createAuthMiddleware } = require('../middleware/auth');
 const { createLambdaHandler } = require('./lambdaAppFactory');
 const { AppError, asyncHandler, validateBody, errorMiddleware } = require('../utils/errors');
@@ -13,6 +14,7 @@ const {
   createEventSchema,
   joinInviteSchema,
   createRestrictionSchema,
+  addWishlistItemSchema,
   updateWishlistSchema,
 } = require('../validation/schemas');
 
@@ -24,6 +26,9 @@ function createCoreApp(deps = {}) {
   const config = deps.config || getConfig();
   const docClient = deps.docClient || getDynamoDocumentClient();
   const repo = deps.repo || createSecretSantaRepo(docClient, config.tables);
+  const productService =
+    deps.productService ||
+    createAmazonProductService({ amazonCreators: config.amazonCreators });
   const authMiddleware = createAuthMiddleware(deps.authExtractor);
 
   const app = express();
@@ -251,6 +256,110 @@ function createCoreApp(deps = {}) {
         items: updated.wishlist || [],
         updatedAt: updated.wishlistUpdatedAt || null,
       });
+    })
+  );
+
+  app.post(
+    '/events/:eventId/my-wishlist/items',
+    validateBody(addWishlistItemSchema),
+    asyncHandler(async (req, res) => {
+      const event = await repo.getEventById(req.params.eventId);
+      if (!event) {
+        throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found.');
+      }
+      if (event.status === 'COMPLETED') {
+        throw new AppError(
+          409,
+          'EVENT_COMPLETED',
+          'Wishlists cannot be edited after the event is completed.'
+        );
+      }
+
+      const participant = await repo.getParticipant(event.eventId, req.user.userId);
+      if (!participant || participant.status !== 'ACTIVE') {
+        throw new AppError(
+          403,
+          'FORBIDDEN',
+          'Only active participants can update their wishlist.'
+        );
+      }
+
+      const { item, updated } = await repo.addWishlistItem(
+        event.eventId,
+        req.user.userId,
+        req.body
+      );
+      res.status(201).json({
+        item,
+        items: updated.wishlist || [],
+        updatedAt: updated.wishlistUpdatedAt || null,
+      });
+    })
+  );
+
+  app.delete(
+    '/events/:eventId/my-wishlist/items/:itemId',
+    asyncHandler(async (req, res) => {
+      const event = await repo.getEventById(req.params.eventId);
+      if (!event) {
+        throw new AppError(404, 'EVENT_NOT_FOUND', 'Event not found.');
+      }
+      if (event.status === 'COMPLETED') {
+        throw new AppError(
+          409,
+          'EVENT_COMPLETED',
+          'Wishlists cannot be edited after the event is completed.'
+        );
+      }
+
+      const participant = await repo.getParticipant(event.eventId, req.user.userId);
+      if (!participant || participant.status !== 'ACTIVE') {
+        throw new AppError(
+          403,
+          'FORBIDDEN',
+          'Only active participants can update their wishlist.'
+        );
+      }
+
+      const itemId = decodeURIComponent(req.params.itemId);
+      const updated = await repo.removeWishlistItem(event.eventId, req.user.userId, itemId);
+      res.json({
+        items: updated.wishlist || [],
+        updatedAt: updated.wishlistUpdatedAt || null,
+      });
+    })
+  );
+
+  // ---- Gift Marketplace Product Search (Authenticated, Server-Side Credentials Only) ----
+  app.get(
+    '/products/search',
+    asyncHandler(async (req, res) => {
+      const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+      const category = typeof req.query.category === 'string' ? req.query.category.trim().toUpperCase() : 'ALL';
+      const rawMin = req.query.minPrice;
+      const rawMax = req.query.maxPrice;
+      const minPrice = rawMin !== undefined && rawMin !== '' ? Number(rawMin) : undefined;
+      const maxPrice = rawMax !== undefined && rawMax !== '' ? Number(rawMax) : undefined;
+      const page = req.query.page !== undefined ? Math.max(1, Math.min(10, Number(req.query.page) || 1)) : 1;
+
+      if (minPrice !== undefined && (!Number.isFinite(minPrice) || minPrice < 0)) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'minPrice must be a non-negative number.');
+      }
+      if (maxPrice !== undefined && (!Number.isFinite(maxPrice) || maxPrice < 0)) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'maxPrice must be a non-negative number.');
+      }
+      if (minPrice !== undefined && maxPrice !== undefined && maxPrice < minPrice) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'maxPrice must be greater than or equal to minPrice.');
+      }
+
+      const result = await productService.searchProducts({
+        q,
+        category,
+        minPrice,
+        maxPrice,
+        page,
+      });
+      res.json(result);
     })
   );
 

@@ -110,7 +110,7 @@ describe('Frontend Step 3 pages', () => {
     expect(screen.queryByText('Active Exchange')).not.toBeInTheDocument();
   });
 
-  it('submits CreateEventPage with description and navigates to created event', async () => {
+  it('submits CreateEventPage with currency dropdown, description, live preview, and navigates to created event', async () => {
     mockApi.createEvent.mockResolvedValue({ event: { eventId: 'ev-99' } });
 
     render(
@@ -128,6 +128,31 @@ describe('Frontend Step 3 pages', () => {
     fireEvent.change(screen.getByLabelText(/description/i), {
       target: { value: 'Ship before Friday' },
     });
+    fireEvent.change(screen.getByLabelText(/currency/i), {
+      target: { value: 'USD' },
+    });
+
+    // Live preview mirrors typed title and selected currency without fabricating data
+    expect(screen.getByText('Winter Team Gift')).toBeInTheDocument();
+    expect(screen.getByText('USD 500')).toBeInTheDocument();
+
+    // Schedule validation blocks exchangeDate before registrationDeadline
+    fireEvent.change(screen.getByLabelText(/registration deadline/i), {
+      target: { value: '2026-12-24T12:00' },
+    });
+    fireEvent.change(screen.getByLabelText(/exchange date/i), {
+      target: { value: '2026-12-20T12:00' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create event/i }));
+    expect(
+      await screen.findByText(/exchange date must be on or after the registration deadline/i)
+    ).toBeInTheDocument();
+    expect(mockApi.createEvent).not.toHaveBeenCalled();
+
+    // Fix exchangeDate and submit
+    fireEvent.change(screen.getByLabelText(/exchange date/i), {
+      target: { value: '2026-12-26T12:00' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /create event/i }));
 
     await waitFor(() => {
@@ -136,7 +161,7 @@ describe('Frontend Step 3 pages', () => {
           name: 'Winter Team Gift',
           description: 'Ship before Friday',
           budget: 500,
-          currency: 'INR',
+          currency: 'USD',
         })
       );
     });

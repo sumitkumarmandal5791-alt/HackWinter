@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import RevealCard from '../src/components/RevealCard';
 
 describe('RevealCard', () => {
@@ -19,7 +19,11 @@ describe('RevealCard', () => {
     },
   };
 
-  it('does not render recipient details in DOM until revealed, then toggles cleanly', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('does not render recipient details in DOM until revealed, supports shopping checklist & gift ideas', () => {
     render(<RevealCard matchData={sampleMatch} loading={false} error="" />);
 
     expect(screen.queryByText('Priya Verma')).not.toBeInTheDocument();
@@ -29,8 +33,18 @@ describe('RevealCard', () => {
     fireEvent.click(screen.getByRole('button', { name: /tap to reveal/i }));
 
     expect(screen.getByText('Priya Verma')).toBeInTheDocument();
-    expect(screen.getByText('Bengaluru')).toBeInTheDocument();
+    expect(screen.getByText(/plan delivery to/i)).toHaveTextContent('Bengaluru');
     expect(screen.getByText('Mechanical Pencil')).toBeInTheDocument();
+
+    // Toggle private shopping checklist
+    const checkBtn = screen.getByRole('button', { name: /mark mechanical pencil/i });
+    expect(checkBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(checkBtn);
+    expect(checkBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Toggle budget gift inspiration
+    fireEvent.click(screen.getByRole('button', { name: /need inspiration/i }));
+    expect(screen.getByText('Books & Stationery')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /hide match/i }));
     expect(screen.queryByText('Priya Verma')).not.toBeInTheDocument();

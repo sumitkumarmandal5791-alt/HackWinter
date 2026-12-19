@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
+import { MapPin, Settings, User } from 'lucide-react';
 import { api } from '../api/apiClient';
-import { Alert, Button, Card, Input } from '../components/common';
+import { pageVariants } from '../animations/motion/variants';
+import { Alert, Badge, Button, Card, Input } from '../components/common';
+import styles from './ProfilePage.module.css';
 
 export default function ProfilePage() {
   const [name, setName] = useState('');
@@ -47,20 +51,53 @@ export default function ProfilePage() {
   }
 
   if (loading) {
-    return <div style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-secondary)' }}>Loading profile...</div>;
+    return (
+      <div className={styles.loadingState} role="status">
+        Loading profile settings…
+      </div>
+    );
   }
 
   return (
-    <div style={{ maxWidth: '540px', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      <div>
-        <h1 style={{ fontSize: '1.6rem', fontWeight: 700 }}>Profile</h1>
-        <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-          Keep your display name and default shipping city up to date.
-        </p>
+    <motion.div
+      className={styles.page}
+      variants={pageVariants}
+      initial="initial"
+      animate="animate"
+    >
+      <div className={styles.header}>
+        <div>
+          <span className={styles.eyebrow}>
+            <Settings size={13} aria-hidden="true" />
+            Account Settings
+          </span>
+          <h1 className={styles.heading}>Profile &amp; Preferences</h1>
+          <p className={styles.subheading}>
+            Keep your display name and default shipping city up to date for cross-city gift exchanges.
+          </p>
+        </div>
+        {city.trim() && (
+          <Badge tone="sage">
+            <MapPin size={12} aria-hidden="true" />
+            {city.trim()}
+          </Badge>
+        )}
       </div>
 
-      <Card>
-        <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <Card className={styles.card}>
+        <div className={styles.cardTop}>
+          <span className={styles.iconCircle} aria-hidden="true">
+            <User size={18} />
+          </span>
+          <div>
+            <h2 className={styles.cardTitle}>Participant Identity</h2>
+            <p className={styles.cardDesc}>
+              Your Secret Santa sees this name and city once names are drawn.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSave} className={styles.form}>
           {error && <Alert tone="error">{error}</Alert>}
           {saved && <Alert tone="success">{saved}</Alert>}
 
@@ -82,13 +119,13 @@ export default function ProfilePage() {
             placeholder="e.g. Pune"
           />
 
-          <div>
+          <div className={styles.actions}>
             <Button type="submit" loading={saving}>
               Save Profile
             </Button>
           </div>
         </form>
       </Card>
-    </div>
+    </motion.div>
   );
 }

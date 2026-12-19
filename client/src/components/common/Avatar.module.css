@@ -1,0 +1,42 @@
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 700;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.sm {
+  width: 30px;
+  height: 30px;
+  font-size: 0.72rem;
+}
+
+.md {
+  width: 36px;
+  height: 36px;
+  font-size: 0.8rem;
+}
+
+.forest {
+  background-color: var(--color-forest-tint);
+  color: var(--color-forest);
+}
+
+.gold {
+  background-color: var(--color-gold-tint);
+  color: #7D5E08;
+}
+
+.red {
+  background-color: var(--color-red-tint);
+  color: var(--color-red);
+}
+
+.neutral {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+}

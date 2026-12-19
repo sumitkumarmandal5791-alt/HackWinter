@@ -384,6 +384,63 @@ function createSecretSantaRepo(docClient, tables) {
     }
   }
 
+  async function addWishlistItem(eventId, userId, rawItem) {
+    const participant = await getParticipant(eventId, userId);
+    if (!participant) {
+      throw new AppError(404, 'PARTICIPANT_NOT_FOUND', 'Participant record not found.');
+    }
+
+    const current = Array.isArray(participant.wishlist) ? participant.wishlist : [];
+    if (current.length >= 20) {
+      throw new AppError(400, 'WISHLIST_LIMIT', 'Wishlist can contain at most 20 items.');
+    }
+
+    if (rawItem.asin && current.some((item) => item.asin === rawItem.asin)) {
+      throw new AppError(409, 'DUPLICATE_WISHLIST_ITEM', 'This product is already in your wishlist.');
+    }
+
+    const item = {
+      ...rawItem,
+      itemId: rawItem.itemId || crypto.randomUUID(),
+      addedAt: rawItem.addedAt || new Date().toISOString(),
+    };
+
+    const nextItems = [...current, item];
+    const updated = await updateWishlist(eventId, userId, nextItems);
+    return { item, updated };
+  }
+
+  async function removeWishlistItem(eventId, userId, itemId) {
+    const participant = await getParticipant(eventId, userId);
+    if (!participant) {
+      throw new AppError(404, 'PARTICIPANT_NOT_FOUND', 'Participant record not found.');
+    }
+
+    const current = Array.isArray(participant.wishlist) ? participant.wishlist : [];
+    let removed = false;
+    let nextItems = current.filter((item) => {
+      if (item.itemId && item.itemId === itemId) {
+        removed = true;
+        return false;
+      }
+      return true;
+    });
+
+    if (!removed && /^idx-(\d+)$/.test(itemId)) {
+      const idx = Number(itemId.slice(4));
+      if (idx >= 0 && idx < current.length) {
+        nextItems = current.filter((_, i) => i !== idx);
+        removed = true;
+      }
+    }
+
+    if (!removed) {
+      throw new AppError(404, 'WISHLIST_ITEM_NOT_FOUND', 'Wishlist item not found.');
+    }
+
+    return updateWishlist(eventId, userId, nextItems);
+  }
+
   return {
     getUserById,
     upsertUserProfile,
@@ -399,6 +456,8 @@ function createSecretSantaRepo(docClient, tables) {
     deleteRestriction,
     markEventCompleted,
     updateWishlist,
+    addWishlistItem,
+    removeWishlistItem,
   };
 }
 

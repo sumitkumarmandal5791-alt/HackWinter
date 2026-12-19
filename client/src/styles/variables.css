@@ -1,51 +1,70 @@
 /* ==========================================================================
-   Secret Santa, Sorted — Modern Minimalist Festive SaaS Design Tokens
+   Secret Santa, Sorted — Master Design Tokens
+   Palette: Pastel Pink, Warm Cream, Christmas Red, Sage, Forest, Midnight
    ========================================================================== */
 
 :root {
-  /* Surfaces */
-  --bg-page: #FAF7F2;
+  /* Reference Brand Palette */
+  --color-pink: #EAB6C5;
+  --color-pink-soft: #F9E5EC;
+  --color-pink-card: #F3C8D5;
+  --color-cream: #FFF9F2;
+  --color-red: #B7192D;
+  --color-red-hover: #981324;
+  --color-red-tint: #FCE8EC;
+  --color-sage: #83A99B;
+  --color-sage-tint: #E9F2EE;
+  --color-forest: #244C40;
+  --color-forest-hover: #1A382F;
+  --color-forest-tint: #E5EFEA;
+  --color-midnight: #101B32;
+  --color-soft-grey: #E9E8E5;
+  --color-gold: #D4A843;
+  --color-gold-tint: #FBF3DE;
+
+  /* Semantic Surfaces & Borders */
+  --bg-page: var(--color-cream);
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F3EFE7;
-  --border-subtle: #E5E0D8;
-  --border-strong: #CFC8BC;
+  --bg-subtle: #F7EFE7;
+  --bg-sidebar: var(--color-pink-soft);
+  --border-subtle: var(--color-soft-grey);
+  --border-strong: #D4CFC9;
 
-  /* Brand & Festive Palette */
-  --color-forest: #1B4332;
-  --color-forest-hover: #143326;
-  --color-forest-tint: #E9F2ED;
-
-  --color-red: #A62639;
-  --color-red-hover: #8B1E2E;
-  --color-red-tint: #FBECEF;
-
-  --color-gold: #B68D1B;
-  --color-gold-tint: #F6EED6;
-
-  /* Text & Neutrals */
-  --text-primary: #1F2421;
-  --text-secondary: #5C6460;
-  --text-muted: #7B827E;
+  /* Text */
+  --text-primary: #1D232A;
+  --text-secondary: #535B62;
+  --text-muted: #788086;
   --text-inverse: #FFFFFF;
 
   /* Typography */
-  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  /* Radii & Elevation */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  /* Spacing & Radii */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
   --radius-pill: 9999px;
 
-  --shadow-xs: 0 1px 2px rgba(31, 36, 33, 0.05);
-  --shadow-sm: 0 2px 6px rgba(31, 36, 33, 0.06), 0 1px 2px rgba(31, 36, 33, 0.04);
-  --shadow-md: 0 8px 24px rgba(31, 36, 33, 0.08), 0 2px 6px rgba(31, 36, 33, 0.04);
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(16, 27, 50, 0.05);
+  --shadow-sm: 0 4px 14px rgba(16, 27, 50, 0.06), 0 1px 3px rgba(16, 27, 50, 0.04);
+  --shadow-md: 0 12px 30px rgba(16, 27, 50, 0.09), 0 2px 8px rgba(16, 27, 50, 0.05);
 
   /* Layout */
-  --sidebar-width: 248px;
+  --sidebar-width: 212px;
+  --right-rail-width: 280px;
   --topbar-height: 64px;
-  --container-max: 1120px;
+  --container-max: 1280px;
 }

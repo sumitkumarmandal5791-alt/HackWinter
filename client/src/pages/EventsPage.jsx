@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CalendarDays, PlusCircle } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CalendarDays, Heart, PlusCircle } from 'lucide-react';
+import { motion } from 'motion/react';
 import { api } from '../api/apiClient';
-import { Alert, Button, EmptyState } from '../components/common';
+import emptyTreeImg from '../assets/illustrations/empty-tree.jpg';
+import { Alert, Button, EmptyState, SkeletonCard } from '../components/common';
 import EventCard from '../components/events/EventCard';
+import { pageVariants } from '../animations/motion/variants';
 import styles from './EventsPage.module.css';
 
 export default function EventsPage() {
+  const [searchParams] = useSearchParams();
+  const isWishlistView = searchParams.get('view') === 'wishlists';
+
   const [events, setEvents] = useState([]);
   const [filter, setFilter] = useState('active'); // 'active' | 'completed' | 'all'
   const [loading, setLoading] = useState(true);
@@ -36,12 +42,21 @@ export default function EventsPage() {
     filter === 'active' ? activeEvents : filter === 'completed' ? completedEvents : events;
 
   return (
-    <div className={styles.page}>
+    <motion.div
+      className={styles.page}
+      variants={pageVariants}
+      initial="initial"
+      animate="animate"
+    >
       <div className={styles.header}>
         <div>
-          <h1 className={styles.heading}>My Events</h1>
+          <h1 className={styles.heading}>
+            {isWishlistView ? 'My Wishlists by Event' : 'My Events'}
+          </h1>
           <p className={styles.sub}>
-            Browse active and completed Secret Santa exchanges you organize or participate in.
+            {isWishlistView
+              ? 'Open any exchange below to add, edit, or organize your private wishlist for your Secret Santa.'
+              : 'Browse active and completed Secret Santa exchanges you organize or participate in.'}
           </p>
         </div>
 
@@ -52,6 +67,16 @@ export default function EventsPage() {
           </Button>
         </Link>
       </div>
+
+      {isWishlistView && (
+        <div className={styles.wishlistBanner}>
+          <Heart size={16} className={styles.wishlistIcon} aria-hidden="true" />
+          <span>
+            Wishlists are private per exchange — only your assigned Secret Santa can see your items
+            once names are drawn.
+          </span>
+        </div>
+      )}
 
       <div className={styles.tabs} role="tablist" aria-label="Filter events">
         <button
@@ -86,9 +111,13 @@ export default function EventsPage() {
       {error && <Alert tone="error">{error}</Alert>}
 
       {loading ? (
-        <div className={styles.loading}>Loading events...</div>
+        <div className={styles.grid}>
+          <SkeletonCard lines={2} />
+          <SkeletonCard lines={2} />
+        </div>
       ) : visibleEvents.length === 0 ? (
         <EmptyState
+          illustration={emptyTreeImg}
           icon={CalendarDays}
           title={
             filter === 'completed'
@@ -115,6 +144,6 @@ export default function EventsPage() {
           ))}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }

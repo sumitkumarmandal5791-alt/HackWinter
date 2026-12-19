@@ -16,6 +16,31 @@ Parameters:
     Type: String
     Default: http://localhost:5173
     Description: Frontend origin allowed by API Gateway CORS (set to Amplify URL in prod)
+  AmazonCreatorsClientId:
+    Type: String
+    Default: ''
+    Description: Optional Amazon Creators API LwA client ID
+  AmazonCreatorsClientSecret:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Optional Amazon Creators API LwA client secret
+  AmazonCreatorsPartnerTag:
+    Type: String
+    Default: ''
+    Description: Optional Amazon Associates partner tag
+  AmazonCreatorsMarketplace:
+    Type: String
+    Default: www.amazon.in
+    Description: Target Amazon Creators API marketplace
+  AmazonCreatorsRegion:
+    Type: String
+    Default: EU
+    AllowedValues:
+      - NA
+      - EU
+      - FE
+    Description: Amazon Creators API LwA credential region
 
 Globals:
   Function:
@@ -224,6 +249,13 @@ Resources:
     Properties:
       FunctionName: !Sub secret-santa-core-api-${Environment}
       Handler: src/handlers/coreApi.handler
+      Environment:
+        Variables:
+          AMAZON_CREATORS_CLIENT_ID: !Ref AmazonCreatorsClientId
+          AMAZON_CREATORS_CLIENT_SECRET: !Ref AmazonCreatorsClientSecret
+          AMAZON_CREATORS_PARTNER_TAG: !Ref AmazonCreatorsPartnerTag
+          AMAZON_CREATORS_MARKETPLACE: !Ref AmazonCreatorsMarketplace
+          AMAZON_CREATORS_REGION: !Ref AmazonCreatorsRegion
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
@@ -294,6 +326,24 @@ Resources:
             ApiId: !Ref SecretSantaApi
             Path: /events/{eventId}/my-wishlist
             Method: PUT
+        AddWishlistItem:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}/my-wishlist/items
+            Method: POST
+        DeleteWishlistItem:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /events/{eventId}/my-wishlist/items/{itemId}
+            Method: DELETE
+        SearchProducts:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaApi
+            Path: /products/search
+            Method: GET
         ListRestrictions:
           Type: HttpApi
           Properties:

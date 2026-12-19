@@ -33,3 +33,15 @@ export function statusBadgeTone(status) {
   if (status === 'COMPLETED') return 'neutral';
   return 'neutral';
 }
+
+export function formatCountdownLabel(iso, prefix = 'In') {
+  if (!iso) return null;
+  const target = Date.parse(iso);
+  if (Number.isNaN(target)) return null;
+  const diffMs = target - Date.now();
+  const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  if (days < 0) return 'Past due';
+  if (days === 0) return 'Today';
+  if (days === 1) return `${prefix} 1 day`;
+  return `${prefix} ${days} days`;
+}

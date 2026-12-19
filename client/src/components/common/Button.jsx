@@ -1,4 +1,5 @@
 import { Loader2 } from 'lucide-react';
+import { motion } from 'motion/react';
 import styles from './Button.module.css';
 
 export default function Button({
@@ -12,6 +13,7 @@ export default function Button({
   disabled = false,
   ...props
 }) {
+  const isDisabled = disabled || loading;
   const classes = [
     styles.button,
     styles[variant] || styles.primary,
@@ -23,9 +25,17 @@ export default function Button({
     .join(' ');
 
   return (
-    <button type={type} className={classes} disabled={disabled || loading} {...props}>
+    <motion.button
+      type={type}
+      className={classes}
+      disabled={isDisabled}
+      whileHover={isDisabled ? undefined : { y: -1 }}
+      whileTap={isDisabled ? undefined : { scale: 0.98 }}
+      transition={{ duration: 0.12 }}
+      {...props}
+    >
       {loading && <Loader2 size={16} className="spin" aria-hidden="true" />}
       {children}
-    </button>
+    </motion.button>
   );
 }

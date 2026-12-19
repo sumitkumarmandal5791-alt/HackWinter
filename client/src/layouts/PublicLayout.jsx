@@ -19,19 +19,29 @@ export default function PublicLayout({ children }) {
           </Link>
 
           <nav aria-label="Public navigation" className={styles.nav}>
+            <a href="/#how-it-works" className={styles.navLink}>
+              How It Works
+            </a>
+            <a href="/#why-sorted" className={styles.navLink}>
+              Features
+            </a>
             {user ? (
               <Link to="/dashboard">
-                <Button size="sm">Open Dashboard</Button>
+                <Button variant="festive" size="sm">
+                  Open Dashboard
+                </Button>
               </Link>
             ) : (
               <>
                 <Link to="/auth">
-                  <Button variant="ghost" size="sm">
+                  <Button variant="ghost" size="sm" className={styles.ghostLight}>
                     Sign In
                   </Button>
                 </Link>
                 <Link to="/auth?mode=register">
-                  <Button size="sm">Get Started</Button>
+                  <Button variant="festive" size="sm">
+                    Get Started
+                  </Button>
                 </Link>
               </>
             )}
@@ -43,8 +53,28 @@ export default function PublicLayout({ children }) {
 
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
-          <span>Secret Santa, Sorted · Built for HackWinter 2026</span>
-          <span>Privacy-first matching · Cognito &amp; AWS Serverless</span>
+          <div>
+            <div className={styles.footerBrand}>Secret Santa, Sorted</div>
+            <p className={styles.footerAbout}>
+              Privacy-preserving holiday gift exchange organizer for friends, families, and
+              cross-city teams. Built for Amazon HackWinter 2026.
+            </p>
+          </div>
+
+          <div className={styles.footerLinksCol}>
+            <span className={styles.footerColTitle}>Navigation</span>
+            <a href="/#how-it-works">How It Works</a>
+            <a href="/#why-sorted">Why Secret Santa, Sorted?</a>
+            <Link to="/join">Join an Exchange</Link>
+            <Link to="/auth?mode=register">Create Account</Link>
+          </div>
+
+          <div className={styles.footerLinksCol}>
+            <span className={styles.footerColTitle}>Privacy &amp; Architecture</span>
+            <span>Amazon Cognito JWT Auth</span>
+            <span>Isolated DynamoDB Assignments</span>
+            <span>Controlled Dropout Rematching</span>
+          </div>
         </div>
       </footer>
     </div>

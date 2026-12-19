@@ -21,6 +21,16 @@ function getConfig(env = process.env) {
     assignments: env.ASSIGNMENTS_TABLE || null,
   };
 
+  const amazonCreators = {
+    clientId: env.AMAZON_CREATORS_CLIENT_ID || null,
+    clientSecret: env.AMAZON_CREATORS_CLIENT_SECRET || null,
+    partnerTag: env.AMAZON_CREATORS_PARTNER_TAG || null,
+    region: (env.AMAZON_CREATORS_REGION || 'EU').toUpperCase(),
+    marketplace: env.AMAZON_CREATORS_MARKETPLACE || 'www.amazon.in',
+    tokenUrl: env.AMAZON_CREATORS_TOKEN_URL || null,
+    endpoint: env.AMAZON_CREATORS_ENDPOINT || 'https://creatorsapi.amazon/catalog/v1/searchItems',
+  };
+
   return {
     nodeEnv: env.NODE_ENV || 'development',
     appEnv,
@@ -33,6 +43,7 @@ function getConfig(env = process.env) {
       clientId: env.COGNITO_CLIENT_ID || null,
     },
     tables,
+    amazonCreators,
   };
 }
 

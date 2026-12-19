@@ -7,21 +7,40 @@ vi.mock('../src/auth/AuthContext', () => ({
   useAuth: () => ({ user: null }),
 }));
 
-describe('LandingPage', () => {
-  it('renders hero image, CTAs, How It Works, and Features overview', () => {
-    render(
+describe('Milestone 2: Cinematic LandingPage', () => {
+  it('renders hero heading, CTAs, all required sections, and respects unmount cleanup', () => {
+    const { unmount } = render(
       <MemoryRouter>
         <LandingPage />
       </MemoryRouter>
     );
 
-    const heroImg = screen.getByAltText(/secret santa illustration/i);
-    expect(heroImg).toBeInTheDocument();
-    expect(heroImg.getAttribute('src')).toContain('secret-santa-hero');
+    expect(
+      screen.getByRole('heading', { name: /make christmas more magical\./i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /create your exchange/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /join an exchange/i })).toBeInTheDocument();
 
-    expect(screen.getByRole('link', { name: /create event/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /join event/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /how it works/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /built for real group exchanges/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /create an event/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /invite your friends/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /discover your secret santa/i })).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('heading', { name: /why secret santa, sorted\?/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Private Wishlists')).toBeInTheDocument();
+    expect(screen.getByText('Smart Matching')).toBeInTheDocument();
+    expect(screen.getByText('Exclusion Rules')).toBeInTheDocument();
+    expect(screen.getByText('Cross-City Exchanges')).toBeInTheDocument();
+    expect(screen.getByText('Secure Assignment Reveals')).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('heading', { name: /ready to make someone's christmas special\?/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /create an event/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /join an event/i })).toBeInTheDocument();
+
+    unmount();
   });
 });

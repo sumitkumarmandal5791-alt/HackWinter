@@ -31,6 +31,10 @@
   accent-color: var(--color-forest);
 }
 
+.feasibilityBar {
+  margin-bottom: 1rem;
+}
+
 .list {
   list-style: none;
   margin: 0;

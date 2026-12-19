@@ -63,6 +63,7 @@ describe('EventDashboardPage', () => {
     );
 
     expect(await screen.findByText('Winter Office Exchange')).toBeInTheDocument();
+    expect(screen.getByText(/2 of 3 ready/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /tap to reveal/i })).toBeInTheDocument();
 
     const removeButtons = screen.getAllByRole('button', { name: /^remove$/i });
@@ -79,6 +80,47 @@ describe('EventDashboardPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /mark completed/i }));
     await waitFor(() => {
       expect(mockApi.completeEvent).toHaveBeenCalledWith('ev-1');
+    });
+  });
+
+  it('opens pre-draw summary confirmation modal when OPEN and runs draw on confirm', async () => {
+    mockApi.getEvent.mockResolvedValue({
+      event: {
+        eventId: 'ev-open',
+        name: 'Pre-Draw Event',
+        budget: 500,
+        currency: 'INR',
+        status: 'OPEN',
+        inviteCode: 'OPEN26',
+      },
+      isOrganizer: true,
+      myParticipation: { status: 'ACTIVE', displayName: 'Sumit', hasWishlist: true },
+      participants: [
+        { userId: 'u1', displayName: 'Sumit', status: 'ACTIVE', hasWishlist: true },
+        { userId: 'u2', displayName: 'Priya', status: 'ACTIVE', hasWishlist: false },
+        { userId: 'u3', displayName: 'Rahul', status: 'ACTIVE', hasWishlist: true },
+      ],
+    });
+    mockApi.listRestrictions.mockResolvedValue({ restrictions: [] });
+    mockApi.getMyWishlist.mockResolvedValue({ items: [] });
+    mockApi.runDraw.mockResolvedValue({ status: 'DRAWN', participantCount: 3 });
+
+    render(
+      <MemoryRouter initialEntries={['/events/ev-open']}>
+        <Routes>
+          <Route path="/events/:eventId" element={<EventDashboardPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const drawBtn = await screen.findByRole('button', { name: /run secret santa draw/i });
+    fireEvent.click(drawBtn);
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent(/ready to run secret santa draw/i);
+    fireEvent.click(screen.getByRole('button', { name: /generate secret santa draw/i }));
+
+    await waitFor(() => {
+      expect(mockApi.runDraw).toHaveBeenCalledWith('ev-open');
     });
   });
 });

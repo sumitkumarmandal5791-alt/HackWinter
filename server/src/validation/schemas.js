@@ -84,11 +84,12 @@ const createRestrictionSchema = z
 
 const wishlistItemSchema = z
   .object({
+    itemId: z.string().trim().min(1).max(80).optional(),
     title: z
       .string()
       .trim()
       .min(1, 'Item title is required.')
-      .max(120, 'Item title must be at most 120 characters.'),
+      .max(200, 'Item title must be at most 200 characters.'),
     note: z.string().trim().max(300, 'Note must be at most 300 characters.').optional(),
     priceHint: z
       .number({ invalid_type_error: 'Price hint must be a number.' })
@@ -103,6 +104,23 @@ const wishlistItemSchema = z
         message: 'URL must start with http:// or https://',
       })
       .optional(),
+    asin: z.string().trim().min(1).max(32).optional(),
+    imageUrl: z
+      .string()
+      .trim()
+      .url('Image URL must be valid.')
+      .refine((val) => /^https?:\/\//i.test(val), {
+        message: 'Image URL must start with http:// or https://',
+      })
+      .optional(),
+    price: z.number().nonnegative().max(1000000).optional(),
+    currency: z.string().trim().regex(/^[A-Z]{3}$/).optional(),
+    priceDisplay: z.string().trim().max(40).optional(),
+    rating: z.number().min(0).max(5).optional(),
+    ratingCount: z.number().int().nonnegative().optional(),
+    category: z.string().trim().max(60).optional(),
+    source: z.enum(['MANUAL', 'AMAZON_CREATORS', 'AMAZON_URL']).optional(),
+    addedAt: isoDateString.optional(),
   })
   .strict();
 
@@ -111,6 +129,8 @@ const updateWishlistSchema = z
     items: z.array(wishlistItemSchema).max(20, 'Wishlist can contain at most 20 items.'),
   })
   .strict();
+
+const addWishlistItemSchema = wishlistItemSchema;
 
 const dropoutSchema = z
   .object({
@@ -123,6 +143,8 @@ module.exports = {
   createEventSchema,
   joinInviteSchema,
   createRestrictionSchema,
+  wishlistItemSchema,
+  addWishlistItemSchema,
   updateWishlistSchema,
   dropoutSchema,
 };

@@ -1,7 +1,15 @@
+import { motion } from 'motion/react';
 import styles from './Card.module.css';
 
-export function Card({ children, padded = true, interactive = false, as = 'div', className = '', ...props }) {
-  const Component = as;
+export function Card({
+  children,
+  padded = true,
+  interactive = false,
+  as = 'div',
+  className = '',
+  ...props
+}) {
+  const Component = interactive && as === 'div' ? motion.div : as;
   const classes = [
     styles.card,
     padded ? styles.padded : '',
@@ -11,8 +19,17 @@ export function Card({ children, padded = true, interactive = false, as = 'div',
     .filter(Boolean)
     .join(' ');
 
+  const motionProps =
+    interactive && as === 'div'
+      ? {
+          whileHover: { y: -3 },
+          whileTap: { scale: 0.99 },
+          transition: { duration: 0.18, ease: 'easeOut' },
+        }
+      : {};
+
   return (
-    <Component className={classes} {...props}>
+    <Component className={classes} {...motionProps} {...props}>
       {children}
     </Component>
   );

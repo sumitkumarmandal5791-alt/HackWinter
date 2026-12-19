@@ -386,4 +386,42 @@ export const previewApi = {
     saveState(state);
     return { action: 'LEFT_OPEN_EVENT', strategy: 'PRE_DRAW_DROP', newEventStatus: 'OPEN' };
   },
+
+  async searchProducts() {
+    return {
+      configured: false,
+      available: false,
+      reason: 'AMAZON_CREATORS_NOT_CONFIGURED',
+      message:
+        'Amazon Creators API is unavailable in local dev preview. Paste an Amazon product link below to add a gift manually.',
+      products: [],
+      fallbackEnabled: true,
+    };
+  },
+
+  async addWishlistItem(eventId, rawItem) {
+    const state = loadState();
+    const list = state.participants[eventId] || [];
+    const me = list.find((p) => p.userId === state.user.userId);
+    if (!me) throw makeError(403, 'FORBIDDEN', 'Only active participants can update wishlist.');
+    const current = Array.isArray(me.wishlist) ? me.wishlist : [];
+    const item = {
+      ...rawItem,
+      itemId: rawItem.itemId || `dev-item-${Date.now()}`,
+      addedAt: new Date().toISOString(),
+    };
+    me.wishlist = [...current, item];
+    saveState(state);
+    return { item, items: me.wishlist, updatedAt: item.addedAt };
+  },
+
+  async deleteWishlistItem(eventId, itemId) {
+    const state = loadState();
+    const list = state.participants[eventId] || [];
+    const me = list.find((p) => p.userId === state.user.userId);
+    if (!me) throw makeError(403, 'FORBIDDEN', 'Only active participants can update wishlist.');
+    me.wishlist = (me.wishlist || []).filter((i) => i.itemId !== itemId);
+    saveState(state);
+    return { items: me.wishlist, updatedAt: new Date().toISOString() };
+  },
 };

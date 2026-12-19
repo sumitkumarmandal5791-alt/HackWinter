@@ -1,0 +1,28 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.paused .flake {
+  animation-play-state: paused;
+}
+
+.flake {
+  position: absolute;
+  top: -8px;
+  border-radius: 50%;
+  background-color: var(--color-cream);
+  will-change: transform, opacity;
+  animation-name: snowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer {
+    display: none;
+  }
+}

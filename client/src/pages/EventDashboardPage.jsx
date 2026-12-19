@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
   Check,
+  Clock,
   Copy,
   LogOut,
+  MessageSquareShare,
   Shuffle,
   Users,
   Wallet,
 } from 'lucide-react';
 import { api } from '../api/apiClient';
+import { useToast } from '../context/ToastContext';
 import {
   Alert,
+  Avatar,
   Badge,
   Button,
   Card,
@@ -21,15 +25,24 @@ import {
   CardTitle,
   EmptyState,
   Modal,
+  SkeletonCard,
 } from '../components/common';
 import RevealCard from '../components/RevealCard';
 import WishlistPanel from '../components/WishlistPanel';
 import RestrictionManager from '../components/RestrictionManager';
-import { formatCurrency, formatDateTime, statusBadgeTone } from '../utils/formatters';
+import {
+  formatCountdownLabel,
+  formatCurrency,
+  formatDateTime,
+  statusBadgeTone,
+} from '../utils/formatters';
 import styles from './EventDashboardPage.module.css';
 
 export default function EventDashboardPage() {
   const { eventId } = useParams();
+  const [searchParams] = useSearchParams();
+  const initialWishlistTab = searchParams.get('tab') === 'explore' ? 'explore' : 'wishlist';
+  const { showToast } = useToast();
 
   const [dashboard, setDashboard] = useState(null);
   const [restrictions, setRestrictions] = useState([]);
@@ -40,9 +53,10 @@ export default function EventDashboardPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [actionMsg, setActionMsg] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedMessage, setCopiedMessage] = useState(false);
   const [runningDraw, setRunningDraw] = useState(false);
+  const [drawConfirmOpen, setDrawConfirmOpen] = useState(false);
 
   const [pendingRedrawUserId, setPendingRedrawUserId] = useState(null);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
@@ -97,19 +111,38 @@ export default function EventDashboardPage() {
     if (!dashboard?.event?.inviteCode) return;
     const url = `${window.location.origin}/join/${dashboard.event.inviteCode}`;
     await navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setCopiedLink(true);
+    showToast('Invite link copied to clipboard.');
+    setTimeout(() => setCopiedLink(false), 2000);
+  }
+
+  async function handleCopyInviteMessage() {
+    if (!dashboard?.event?.inviteCode) return;
+    const { event } = dashboard;
+    const url = `${window.location.origin}/join/${event.inviteCode}`;
+    const deadlinePart = event.registrationDeadline
+      ? ` Please join before ${formatDateTime(event.registrationDeadline)}.`
+      : '';
+    const msg = `You're invited to "${event.name}" Secret Santa! Budget: ${formatCurrency(
+      event.budget,
+      event.currency
+    )}.${deadlinePart} Join here: ${url}`;
+    await navigator.clipboard.writeText(msg);
+    setCopiedMessage(true);
+    showToast('Ready-to-send invite message copied.');
+    setTimeout(() => setCopiedMessage(false), 2000);
   }
 
   async function handleRunDraw() {
     setError('');
-    setActionMsg('');
     setRunningDraw(true);
     try {
       const res = await api.runDraw(eventId);
-      setActionMsg(`Draw generated cleanly for ${res.participantCount} participants.`);
+      setDrawConfirmOpen(false);
+      showToast(`Draw generated for ${res.participantCount} participants.`);
       await loadAll();
     } catch (err) {
+      setDrawConfirmOpen(false);
       setError(err.message || 'Draw failed.');
     } finally {
       setRunningDraw(false);
@@ -118,11 +151,10 @@ export default function EventDashboardPage() {
 
   async function handleCompleteEvent() {
     setError('');
-    setActionMsg('');
     setCompleting(true);
     try {
       await api.completeEvent(eventId);
-      setActionMsg('Exchange marked as completed.');
+      showToast('Exchange marked as completed.');
       await loadAll();
     } catch (err) {
       setError(err.message || 'Could not mark event completed.');
@@ -133,12 +165,11 @@ export default function EventDashboardPage() {
 
   async function handleLeaveEvent() {
     setError('');
-    setActionMsg('');
     setLeaving(true);
     try {
       const res = await api.leaveEvent(eventId, false);
       setLeaveConfirmOpen(false);
-      setActionMsg(`You left this event (${res.strategy}).`);
+      showToast(`You left this event (${res.strategy}).`, 'info');
       await loadAll();
     } catch (err) {
       setLeaveConfirmOpen(false);
@@ -150,11 +181,10 @@ export default function EventDashboardPage() {
 
   async function handleRemoveParticipant(userId, confirmRedraw = false) {
     setError('');
-    setActionMsg('');
     try {
       const res = await api.removeParticipant(eventId, userId, confirmRedraw);
       setPendingRedrawUserId(null);
-      setActionMsg(`Participant removed (${res.strategy}).`);
+      showToast(`Participant removed (${res.strategy}).`, 'info');
       await loadAll();
     } catch (err) {
       if (err.code === 'REDRAW_REQUIRED') {
@@ -166,7 +196,15 @@ export default function EventDashboardPage() {
   }
 
   if (loading) {
-    return <div className={styles.loading}>Loading event dashboard...</div>;
+    return (
+      <div className={styles.page}>
+        <SkeletonCard lines={3} />
+        <div className={styles.layoutGrid}>
+          <SkeletonCard lines={4} />
+          <SkeletonCard lines={4} />
+        </div>
+      </div>
+    );
   }
 
   if (error && !dashboard) {
@@ -174,8 +212,26 @@ export default function EventDashboardPage() {
   }
 
   const { event, isOrganizer, myParticipation, participants } = dashboard;
-  const activeCount = participants.filter((p) => p.status === 'ACTIVE').length;
+  const activeMembers = participants.filter((p) => p.status === 'ACTIVE');
+  const activeCount = activeMembers.length;
+  const wishlistReadyCount = activeMembers.filter((p) => p.hasWishlist).length;
+  const readinessPct = activeCount > 0 ? Math.round((wishlistReadyCount / activeCount) * 100) : 0;
   const inviteLink = `${window.location.origin}/join/${event.inviteCode}`;
+  const exchangeCountdown = formatCountdownLabel(event.exchangeDate, 'Exchange in');
+  const deadlineCountdown = formatCountdownLabel(event.registrationDeadline, 'Closes in');
+
+  let nextStepGuidance = '';
+  if (event.status === 'OPEN') {
+    if (myParticipation?.status === 'ACTIVE' && !myParticipation.hasWishlist) {
+      nextStepGuidance =
+        'Add at least one idea to your private wishlist below before the organizer runs the draw.';
+    } else if (isOrganizer && activeCount < 3) {
+      nextStepGuidance = `Invite ${3 - activeCount} more participant${3 - activeCount === 1 ? '' : 's'} to unlock the Secret Santa draw.`;
+    } else if (isOrganizer && activeCount >= 3) {
+      nextStepGuidance =
+        'Minimum participants reached. Review exclusion rules below, then run the Secret Santa draw.';
+    }
+  }
 
   return (
     <div className={styles.page}>
@@ -186,7 +242,7 @@ export default function EventDashboardPage() {
         </Link>
       </div>
 
-      {/* Event Summary Card */}
+      {/* Event Summary & Progress Stepper */}
       <Card as="section">
         <div className={styles.headerRow}>
           <div>
@@ -194,6 +250,18 @@ export default function EventDashboardPage() {
               <h1 className={styles.title}>{event.name}</h1>
               <Badge tone={statusBadgeTone(event.status)}>{event.status}</Badge>
               {isOrganizer && <Badge tone="forest">Organizer</Badge>}
+              {event.status === 'OPEN' && deadlineCountdown && (
+                <Badge tone="gold">
+                  <Clock size={12} aria-hidden="true" />
+                  {deadlineCountdown}
+                </Badge>
+              )}
+              {event.status === 'DRAWN' && exchangeCountdown && (
+                <Badge tone="forest">
+                  <Clock size={12} aria-hidden="true" />
+                  {exchangeCountdown}
+                </Badge>
+              )}
             </div>
             {event.description && <p className={styles.description}>{event.description}</p>}
 
@@ -229,25 +297,88 @@ export default function EventDashboardPage() {
               variant="festive"
               loading={runningDraw}
               disabled={activeCount < 3}
-              onClick={handleRunDraw}
+              onClick={() => setDrawConfirmOpen(true)}
             >
               <Shuffle size={16} aria-hidden="true" />
               Run Secret Santa Draw
             </Button>
           )}
           {isOrganizer && event.status === 'DRAWN' && (
-            <Button
-              variant="secondary"
-              loading={completing}
-              onClick={handleCompleteEvent}
-            >
+            <Button variant="secondary" loading={completing} onClick={handleCompleteEvent}>
               <Check size={16} aria-hidden="true" />
               Mark Completed
             </Button>
           )}
         </div>
 
+        {/* 3-Step Visual Lifecycle Stepper */}
+        <div className={styles.stepper} aria-label="Event progress">
+          <div
+            className={`${styles.step} ${
+              event.status === 'OPEN' ? styles.stepActive : styles.stepDone
+            }`}
+          >
+            <span className={styles.stepNum}>
+              {event.status !== 'OPEN' ? <Check size={13} aria-hidden="true" /> : '1'}
+            </span>
+            <div>
+              <div className={styles.stepTitle}>Invite &amp; Wishlists</div>
+              <div className={styles.stepSub}>{activeCount}/3 min joined</div>
+            </div>
+          </div>
+
+          <div
+            className={`${styles.step} ${
+              event.status === 'DRAWN'
+                ? styles.stepActive
+                : event.status === 'COMPLETED'
+                  ? styles.stepDone
+                  : ''
+            }`}
+          >
+            <span className={styles.stepNum}>
+              {event.status === 'COMPLETED' ? <Check size={13} aria-hidden="true" /> : '2'}
+            </span>
+            <div>
+              <div className={styles.stepTitle}>Secret Draw &amp; Reveal</div>
+              <div className={styles.stepSub}>
+                {event.status === 'OPEN' ? 'Waiting on organizer' : 'Private matches ready'}
+              </div>
+            </div>
+          </div>
+
+          <div
+            className={`${styles.step} ${
+              event.status === 'COMPLETED' ? styles.stepActive : ''
+            }`}
+          >
+            <span className={styles.stepNum}>3</span>
+            <div>
+              <div className={styles.stepTitle}>Exchange Complete</div>
+              <div className={styles.stepSub}>
+                {event.status === 'COMPLETED' ? 'Archived' : 'Gifts delivered'}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Wishlist Readiness Meter */}
+        {activeCount > 0 && (
+          <div className={styles.readinessBar}>
+            <div className={styles.readinessTop}>
+              <span>Wishlist readiness</span>
+              <span>
+                {wishlistReadyCount} of {activeCount} ready ({readinessPct}%)
+              </span>
+            </div>
+            <div className={styles.track} role="progressbar" aria-valuenow={readinessPct} aria-valuemin={0} aria-valuemax={100}>
+              <div className={styles.fill} style={{ width: `${readinessPct}%` }} />
+            </div>
+          </div>
+        )}
+
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '1rem' }}>
+          {nextStepGuidance && <Alert tone="info">{nextStepGuidance}</Alert>}
           {event.lastRematchedAt && event.status === 'DRAWN' && (
             <Alert tone="info">
               Assignments were adjusted after a participant withdrawal on{' '}
@@ -256,7 +387,6 @@ export default function EventDashboardPage() {
             </Alert>
           )}
           {error && <Alert tone="error">{error}</Alert>}
-          {actionMsg && <Alert tone="success">{actionMsg}</Alert>}
         </div>
       </Card>
 
@@ -276,11 +406,27 @@ export default function EventDashboardPage() {
           {myParticipation && (
             <WishlistPanel
               initialItems={wishlistItems}
+              initialTab={initialWishlistTab}
+              eventBudget={event.budget}
+              eventCurrency={event.currency}
               disabled={event.status === 'COMPLETED' || myParticipation.status !== 'ACTIVE'}
               onSave={async (items) => {
                 const res = await api.updateMyWishlist(eventId, items);
                 setWishlistItems(res.items || []);
+                showToast('Private wishlist saved.');
                 await loadAll();
+              }}
+              onAddItem={async (item) => {
+                const res = await api.addWishlistItem(eventId, item);
+                setWishlistItems(res.items || []);
+                showToast(`Added "${item.title}" to your private wishlist.`);
+                return res.items || [];
+              }}
+              onRemoveItem={async (itemId) => {
+                const res = await api.deleteWishlistItem(eventId, itemId);
+                setWishlistItems(res.items || []);
+                showToast('Item removed from wishlist.', 'info');
+                return res.items || [];
               }}
             />
           )}
@@ -294,10 +440,12 @@ export default function EventDashboardPage() {
                 await api.createRestriction(eventId, rule);
                 const r = await api.listRestrictions(eventId);
                 setRestrictions(r.restrictions || []);
+                showToast('Exclusion rule added.');
               }}
               onDelete={async (restrictionId) => {
                 await api.deleteRestriction(eventId, restrictionId);
                 setRestrictions((prev) => prev.filter((r) => r.restrictionId !== restrictionId));
+                showToast('Exclusion rule removed.', 'info');
               }}
             />
           )}
@@ -310,7 +458,7 @@ export default function EventDashboardPage() {
                 <div>
                   <CardTitle>Invite Participants</CardTitle>
                   <CardDescription>
-                    Share this code or link so friends can join before the draw.
+                    Share the link or copy a ready-to-send message for WhatsApp or Slack.
                   </CardDescription>
                 </div>
               </CardHeader>
@@ -323,20 +471,21 @@ export default function EventDashboardPage() {
                   <div className={styles.inviteCode}>{event.inviteCode}</div>
                 </div>
                 <div className={styles.inviteUrl}>{inviteLink}</div>
-                <div>
+                <div className={styles.inviteActions}>
                   <Button variant="secondary" size="sm" onClick={handleCopyInvite}>
-                    {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-                    {copied ? 'Link Copied' : 'Copy Invite Link'}
+                    {copiedLink ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                    {copiedLink ? 'Link Copied' : 'Copy Link'}
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={handleCopyInviteMessage}>
+                    {copiedMessage ? (
+                      <Check size={14} aria-hidden="true" />
+                    ) : (
+                      <MessageSquareShare size={14} aria-hidden="true" />
+                    )}
+                    {copiedMessage ? 'Message Copied' : 'Copy Invite Message'}
                   </Button>
                 </div>
               </div>
-
-              {isOrganizer && activeCount < 3 && (
-                <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.75rem' }}>
-                  At least 3 active participants are needed to run the draw ({3 - activeCount} more
-                  to go).
-                </p>
-              )}
             </Card>
           )}
 
@@ -369,6 +518,7 @@ export default function EventDashboardPage() {
                 {participants.map((p) => (
                   <li key={p.userId} className={styles.rosterRow}>
                     <div className={styles.memberInfo}>
+                      <Avatar name={p.displayName} size="sm" />
                       <span className={styles.memberName}>{p.displayName}</span>
                       {p.city && <span className={styles.memberCity}>({p.city})</span>}
                       {p.status === 'DROPPED' && <Badge tone="red">Withdrawn</Badge>}
@@ -393,6 +543,56 @@ export default function EventDashboardPage() {
           </Card>
         </div>
       </div>
+
+      {/* Pre-Draw Summary Confirmation Modal */}
+      <Modal
+        open={drawConfirmOpen}
+        title="Ready to Run Secret Santa Draw?"
+        onClose={() => setDrawConfirmOpen(false)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDrawConfirmOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="festive" loading={runningDraw} onClick={handleRunDraw}>
+              Generate Secret Santa Draw
+            </Button>
+          </>
+        }
+      >
+        <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+          Running the draw locks new registrations and exclusion rules. Matches are encrypted and
+          revealed privately to each participant only.
+        </p>
+        <div className={styles.summaryList}>
+          <div>
+            <div className={styles.summaryLabel}>Active Participants</div>
+            <div className={styles.summaryVal}>{activeCount}</div>
+          </div>
+          <div>
+            <div className={styles.summaryLabel}>Wishlists Ready</div>
+            <div className={styles.summaryVal}>
+              {wishlistReadyCount} / {activeCount}
+            </div>
+          </div>
+          <div>
+            <div className={styles.summaryLabel}>Exclusion Rules</div>
+            <div className={styles.summaryVal}>{restrictions.length}</div>
+          </div>
+          <div>
+            <div className={styles.summaryLabel}>Gift Budget</div>
+            <div className={styles.summaryVal}>
+              {formatCurrency(event.budget, event.currency)}
+            </div>
+          </div>
+        </div>
+        {wishlistReadyCount < activeCount && (
+          <Alert tone="warning">
+            {activeCount - wishlistReadyCount} participant(s) haven&apos;t added a wishlist yet.
+            They can still add items after the draw.
+          </Alert>
+        )}
+      </Modal>
 
       {/* Organizer Full Redraw Confirmation Modal */}
       <Modal

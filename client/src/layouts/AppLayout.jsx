@@ -1,59 +1,92 @@
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Gift,
-  LayoutDashboard,
+  Home,
   CalendarDays,
   PlusCircle,
   Ticket,
-  User,
+  Heart,
+  Settings,
   LogOut,
   Menu,
   X,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useAuth } from '../auth/AuthContext';
-import { Alert, Button } from '../components/common';
+import { Alert, Avatar, Button } from '../components/common';
 import styles from './AppLayout.module.css';
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/events', label: 'My Events', icon: CalendarDays },
+  { to: '/dashboard', label: 'Home', icon: Home },
+  { to: '/events', label: 'My Events', icon: CalendarDays, end: true },
   { to: '/events/new', label: 'Create Event', icon: PlusCircle },
   { to: '/join', label: 'Join Event', icon: Ticket },
-  { to: '/profile', label: 'Profile', icon: User },
+  { to: '/events?view=wishlists', label: 'Wishlist', icon: Heart, matchSearch: '?view=wishlists' },
+  { to: '/profile', label: 'Settings', icon: Settings },
 ];
 
 function SidebarContent({ user, logout, onNavigate }) {
+  const location = useLocation();
+
   return (
     <>
       <Link to="/dashboard" className={styles.brand} onClick={onNavigate}>
         <span className={styles.brandIcon}>
           <Gift size={18} aria-hidden="true" />
         </span>
-        <span>Secret Santa, Sorted</span>
+        <span className={styles.brandText}>
+          <span className={styles.brandName}>Secret Santa</span>
+          <span className={styles.brandTag}>Sorted</span>
+        </span>
       </Link>
 
       <nav aria-label="Application navigation" className={styles.navList}>
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/events'}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              `${styles.navItem} ${isActive ? styles.navItemActive : ''}`
-            }
-          >
-            <Icon size={18} aria-hidden="true" />
-            <span>{label}</span>
-          </NavLink>
-        ))}
+        {NAV_ITEMS.map(({ to, label, icon: Icon, end, matchSearch }) => {
+          const isWishlistItem = Boolean(matchSearch);
+          const customActive = isWishlistItem
+            ? location.pathname === '/events' && location.search === matchSearch
+            : to === '/events'
+              ? location.pathname === '/events' && location.search !== '?view=wishlists'
+              : undefined;
+
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              onClick={onNavigate}
+              className={({ isActive }) => {
+                const active = customActive !== undefined ? customActive : isActive;
+                return `${styles.navItem} ${active ? styles.navItemActive : ''}`;
+              }}
+            >
+              <motion.span
+                className={styles.navItemInner}
+                whileHover={{ x: 2 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+              >
+                <Icon size={17} aria-hidden="true" />
+                <span>{label}</span>
+              </motion.span>
+            </NavLink>
+          );
+        })}
       </nav>
 
       <div className={styles.sidebarFooter}>
-        {user?.email && <span className={styles.userEmail}>{user.email}</span>}
-        <Button variant="ghost" size="sm" fullWidth onClick={logout}>
-          <LogOut size={16} aria-hidden="true" />
+        {user && (
+          <Link to="/profile" className={styles.userCard} onClick={onNavigate}>
+            <Avatar name={user.name || user.email} size="sm" />
+            <div className={styles.userMeta}>
+              {user.name && <div className={styles.userName}>{user.name}</div>}
+              {user.email && <span className={styles.userEmail}>{user.email}</span>}
+            </div>
+          </Link>
+        )}
+        <Button variant="ghost" size="sm" fullWidth onClick={logout} className={styles.logoutBtn}>
+          <LogOut size={15} aria-hidden="true" />
           Sign Out
         </Button>
       </div>
@@ -73,7 +106,7 @@ export default function AppLayout({ children }) {
 
       <div className={styles.contentCol}>
         <header className={styles.mobileBar}>
-          <Link to="/dashboard" className={styles.brand} style={{ padding: 0 }}>
+          <Link to="/dashboard" className={styles.mobileBrand}>
             <span className={styles.brandIcon}>
               <Gift size={18} aria-hidden="true" />
             </span>
@@ -98,7 +131,7 @@ export default function AppLayout({ children }) {
             }}
           >
             <div className={styles.mobileDrawer}>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.5rem' }}>
+              <div className={styles.drawerCloseRow}>
                 <button
                   type="button"
                   aria-label="Close menu"

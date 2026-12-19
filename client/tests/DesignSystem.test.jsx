@@ -16,6 +16,7 @@ import {
 } from '../src/components/common';
 import PublicLayout from '../src/layouts/PublicLayout';
 import AppLayout from '../src/layouts/AppLayout';
+import Snowfall from '../src/components/animations/Snowfall';
 
 vi.mock('../src/auth/AuthContext', () => ({
   useAuth: () => ({
@@ -85,5 +86,8 @@ describe('Frontend Step 1: Design system & layouts', () => {
     expect(screen.getByText('App body')).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: /application navigation/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /open menu/i })).toBeInTheDocument();
+
+    const { container } = render(<Snowfall desktopCount={10} mobileCount={6} />);
+    expect(container.querySelectorAll('span').length).toBeLessThanOrEqual(10);
   });
 });
