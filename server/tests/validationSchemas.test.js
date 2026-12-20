@@ -79,3 +79,31 @@ describe('Event date validation', () => {
     assert.equal(result.success, true);
   });
 });
+
+describe('Event currency and budget validation', () => {
+  it('rejects invalid currency codes', () => {
+    const result = createEventSchema.safeParse({
+      name: 'Secret Santa',
+      budget: 500,
+      currency: 'inr',
+    });
+    assert.equal(result.success, false);
+  });
+
+  it('rejects budgets above the maximum limit', () => {
+    const result = createEventSchema.safeParse({
+      name: 'Secret Santa',
+      budget: 1000001,
+    });
+    assert.equal(result.success, false);
+  });
+
+  it('defaults currency to INR when omitted', () => {
+    const result = createEventSchema.safeParse({
+      name: 'Secret Santa',
+      budget: 500,
+    });
+    assert.equal(result.success, true);
+    assert.equal(result.data.currency, 'INR');
+  });
+});
