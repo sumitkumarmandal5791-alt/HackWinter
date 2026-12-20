@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CalendarDays, Heart, PlusCircle } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -23,21 +23,77 @@ export default function EventsPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadEvents = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await api.listEvents();
-      setEvents(res.events || []);
-    } catch (err) {
-      setError(err.message || 'Could not load events.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const prevStatusMapRef = useRef(null);
+  const inFlightRef = useRef(false);
+
+  const loadEvents = useCallback(
+    async ({ silent = false, notifyChanges = false } = {}) => {
+      if (inFlightRef.current && silent) return;
+      inFlightRef.current = true;
+
+      if (!silent) {
+        setLoading(true);
+        setError('');
+      }
+
+      try {
+        const res = await api.listEvents();
+        const nextList = res.events || [];
+        if (notifyChanges && prevStatusMapRef.current) {
+          for (const ev of nextList) {
+            const prev = prevStatusMapRef.current.get(ev.eventId);
+            if (prev && prev.status === 'OPEN' && ev.status === 'DRAWN') {
+              showToast(`"${ev.name}" draw is ready! Open it to reveal your match.`);
+            } else if (prev && prev.participantStatus === 'ACTIVE' && ev.participantStatus === 'DROPPED') {
+              showToast(`You were removed or left "${ev.name}".`, 'info');
+            }
+          }
+        }
+        prevStatusMapRef.current = new Map(
+          nextList.map((ev) => [
+            ev.eventId,
+            { status: ev.status, participantStatus: ev.participantStatus },
+          ])
+        );
+        setEvents(nextList);
+      } catch (err) {
+        if (!silent) {
+          setError(err.message || 'Could not load events.');
+        }
+      } finally {
+        inFlightRef.current = false;
+        if (!silent) {
+          setLoading(false);
+        }
+      }
+    },
+    [showToast]
+  );
 
   useEffect(() => {
-    loadEvents();
+    loadEvents({ silent: false, notifyChanges: false });
+  }, [loadEvents]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        loadEvents({ silent: true, notifyChanges: true });
+      }
+    }, 8000);
+
+    const handleVisibleOrFocus = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        loadEvents({ silent: true, notifyChanges: true });
+      }
+    };
+
+    window.addEventListener('focus', handleVisibleOrFocus);
+    document.addEventListener('visibilitychange', handleVisibleOrFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleVisibleOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibleOrFocus);
+    };
   }, [loadEvents]);
 
   async function handleConfirmDelete() {

@@ -163,4 +163,74 @@ describe('EventDashboardPage', () => {
     });
     expect(await screen.findByText('My Events Index')).toBeInTheDocument();
   });
+
+  it('advances progress bar from OPEN -> DRAWN -> Revealed -> COMPLETED and updates UI without full reload', async () => {
+    const baseParticipants = [
+      { userId: 'u1', displayName: 'Sumit', status: 'ACTIVE', hasWishlist: true },
+      { userId: 'u2', displayName: 'Priya', status: 'ACTIVE', hasWishlist: true },
+      { userId: 'u3', displayName: 'Rahul', status: 'ACTIVE', hasWishlist: true },
+    ];
+
+    mockApi.getEvent
+      .mockResolvedValueOnce({
+        event: { eventId: 'ev-prog', name: 'Progress Swap', budget: 500, currency: 'INR', status: 'OPEN', inviteCode: 'PRG1' },
+        isOrganizer: true,
+        myParticipation: { userId: 'u1', status: 'ACTIVE', displayName: 'Sumit', hasWishlist: true },
+        participants: baseParticipants,
+      })
+      .mockResolvedValueOnce({
+        event: { eventId: 'ev-prog', name: 'Progress Swap', budget: 500, currency: 'INR', status: 'DRAWN', inviteCode: 'PRG1' },
+        isOrganizer: true,
+        myParticipation: { userId: 'u1', status: 'ACTIVE', displayName: 'Sumit', hasWishlist: true },
+        participants: baseParticipants,
+      })
+      .mockResolvedValueOnce({
+        event: { eventId: 'ev-prog', name: 'Progress Swap', budget: 500, currency: 'INR', status: 'COMPLETED', inviteCode: 'PRG1' },
+        isOrganizer: true,
+        myParticipation: { userId: 'u1', status: 'ACTIVE', displayName: 'Sumit', hasWishlist: true },
+        participants: baseParticipants,
+      });
+
+    mockApi.listRestrictions.mockResolvedValue({ restrictions: [] });
+    mockApi.getMyWishlist.mockResolvedValue({ items: [] });
+    mockApi.getMyMatch.mockResolvedValue({
+      event: { eventId: 'ev-prog', name: 'Progress Swap', budget: 500, currency: 'INR' },
+      recipient: { userId: 'u2', displayName: 'Priya', city: 'Pune', wishlist: [] },
+    });
+    mockApi.runDraw.mockResolvedValue({ status: 'DRAWN', participantCount: 3 });
+    mockApi.completeEvent.mockResolvedValue({ event: { eventId: 'ev-prog', status: 'COMPLETED' } });
+
+    localStorage.clear();
+
+    render(
+      <MemoryRouter initialEntries={['/events/ev-prog']}>
+        <Routes>
+          <Route path="/events/:eventId" element={<EventDashboardPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const bar = await screen.findByRole('progressbar', { name: /event exchange progress/i });
+    expect(bar).toHaveAttribute('aria-valuenow', '45');
+
+    // Organizer runs draw -> bar jumps to 72%
+    fireEvent.click(screen.getByRole('button', { name: /run secret santa draw/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /generate secret santa draw/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('progressbar', { name: /event exchange progress/i })).toHaveAttribute('aria-valuenow', '72');
+    });
+
+    // Participant reveals match -> bar advances to 88%
+    fireEvent.click(await screen.findByRole('button', { name: /tap to reveal/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('progressbar', { name: /event exchange progress/i })).toHaveAttribute('aria-valuenow', '88');
+    });
+
+    // Organizer completes exchange -> bar reaches 100%
+    fireEvent.click(screen.getByRole('button', { name: /mark completed/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('progressbar', { name: /event exchange progress/i })).toHaveAttribute('aria-valuenow', '100');
+    });
+  });
 });

@@ -226,6 +226,38 @@ function createCoreApp(deps = {}) {
     })
   );
 
+  function assertWishlistWithinBudget(event, items = []) {
+    const budget = Number(event?.budget);
+    if (!Number.isFinite(budget) || budget <= 0) return;
+    const currency = event.currency || 'INR';
+
+    let total = 0;
+    for (const item of items) {
+      const rawPrice = item.price !== undefined ? item.price : item.priceHint;
+      if (rawPrice !== undefined && rawPrice !== null) {
+        const num = Number(rawPrice);
+        if (Number.isFinite(num) && num > budget) {
+          throw new AppError(
+            400,
+            'BUDGET_EXCEEDED',
+            `"${item.title}" (${currency} ${num}) exceeds the event budget of ${currency} ${budget}.`
+          );
+        }
+        if (Number.isFinite(num) && num > 0) {
+          total += num;
+        }
+      }
+    }
+
+    if (total > budget) {
+      throw new AppError(
+        400,
+        'BUDGET_EXCEEDED',
+        `Total wishlist value (${currency} ${total}) cannot exceed the event budget of ${currency} ${budget}.`
+      );
+    }
+  }
+
   app.put(
     '/events/:eventId/my-wishlist',
     validateBody(updateWishlistSchema),
@@ -250,6 +282,8 @@ function createCoreApp(deps = {}) {
           'Only active participants can update their wishlist.'
         );
       }
+
+      assertWishlistWithinBudget(event, req.body.items);
 
       const updated = await repo.updateWishlist(event.eventId, req.user.userId, req.body.items);
       res.json({
@@ -283,6 +317,8 @@ function createCoreApp(deps = {}) {
           'Only active participants can update their wishlist.'
         );
       }
+
+      assertWishlistWithinBudget(event, [...(participant.wishlist || []), req.body]);
 
       const { item, updated } = await repo.addWishlistItem(
         event.eventId,

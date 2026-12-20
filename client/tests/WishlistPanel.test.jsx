@@ -36,4 +36,42 @@ describe('WishlistPanel', () => {
       expect(onSave).toHaveBeenCalledWith([{ title: 'Stoneware Mug', priceHint: 300 }]);
     });
   });
+
+  it('blocks manual items and cumulative wishlist totals exceeding eventBudget', () => {
+    render(<WishlistPanel initialItems={[]} eventBudget={500} eventCurrency="INR" onSave={vi.fn()} />);
+
+    expect(screen.getByText(/Event budget:/i)).toBeInTheDocument();
+
+    // Reject single manual item > 500
+    fireEvent.change(screen.getByLabelText(/gift idea/i), {
+      target: { value: 'Expensive Speaker' },
+    });
+    fireEvent.change(screen.getByLabelText(/approx\. price/i), {
+      target: { value: '650' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add item/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/exceed the event budget/i);
+    expect(screen.queryByText('Expensive Speaker')).not.toBeInTheDocument();
+
+    // Add valid item of 300
+    fireEvent.change(screen.getByLabelText(/gift idea/i), {
+      target: { value: 'Notebook' },
+    });
+    fireEvent.change(screen.getByLabelText(/approx\. price/i), {
+      target: { value: '300' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add item/i }));
+    expect(screen.getByText('Notebook')).toBeInTheDocument();
+
+    // Reject 2nd item of 300 (total 600 > 500)
+    fireEvent.change(screen.getByLabelText(/gift idea/i), {
+      target: { value: 'Coffee Pack' },
+    });
+    fireEvent.change(screen.getByLabelText(/approx\. price/i), {
+      target: { value: '300' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add item/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/exceeds the event budget/i);
+    expect(screen.queryByText('Coffee Pack')).not.toBeInTheDocument();
+  });
 });

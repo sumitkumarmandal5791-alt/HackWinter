@@ -36,6 +36,7 @@ export function extractAmazonUrlDetails(rawUrl) {
 
 export default function GiftMarketplacePanel({
   existingItems = [],
+  eventBudget,
   eventCurrency = 'INR',
   disabled = false,
   onAddItem,
@@ -87,11 +88,30 @@ export default function GiftMarketplacePanel({
     }
 
     let parsedPrice;
+    const budgetNum = Number(eventBudget);
+    const hasBudgetLimit = Number.isFinite(budgetNum) && budgetNum > 0;
+    const existingTotal = existingItems.reduce((sum, item) => {
+      const p = Number(item?.price !== undefined ? item.price : item?.priceHint);
+      return sum + (Number.isFinite(p) && p > 0 ? p : 0);
+    }, 0);
+
     if (price.trim() !== '') {
       parsedPrice = Number(price);
       if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
         setFormError('Enter a valid non-negative price.');
         return;
+      }
+      if (hasBudgetLimit) {
+        if (parsedPrice > budgetNum) {
+          setFormError(`Price cannot exceed the event budget of ${eventCurrency} ${budgetNum}.`);
+          return;
+        }
+        if (existingTotal + parsedPrice > budgetNum) {
+          setFormError(
+            `Total wishlist value (${eventCurrency} ${existingTotal + parsedPrice}) exceeds the event budget of ${eventCurrency} ${budgetNum}.`
+          );
+          return;
+        }
       }
     }
 
@@ -143,7 +163,7 @@ export default function GiftMarketplacePanel({
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className={styles.fallbackForm}>
+          <form onSubmit={handleSubmit} className={styles.fallbackForm} noValidate>
             {formError && <Alert tone="error">{formError}</Alert>}
 
             <div className={styles.fallbackGrid}>
@@ -191,10 +211,15 @@ export default function GiftMarketplacePanel({
                 label={`Price (${eventCurrency}, optional)`}
                 type="number"
                 min="0"
+                max={Number.isFinite(Number(eventBudget)) && Number(eventBudget) > 0 ? Number(eventBudget) : undefined}
                 step="1"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                placeholder="799"
+                placeholder={
+                  Number.isFinite(Number(eventBudget)) && Number(eventBudget) > 0
+                    ? `Max ${eventBudget}`
+                    : '799'
+                }
               />
 
               <Input

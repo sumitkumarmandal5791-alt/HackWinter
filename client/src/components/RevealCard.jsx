@@ -15,6 +15,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Alert, Avatar, Badge, Button, Card, SkeletonLine, TicketCard } from './common';
+import { useToast } from '../context/ToastContext';
 import cardCreateImg from '../assets/illustrations/card-create.webp';
 import { formatCurrency, formatShortDate } from '../utils/formatters';
 import styles from './RevealCard.module.css';
@@ -31,10 +32,19 @@ const GENERAL_GIFT_IDEAS = [
  * Interactive gift-opening reveal experience.
  * Recipient details are NOT mounted in the DOM until the user clicks Tap to Reveal.
  */
-export default function RevealCard({ matchData, loading, error, onRetry }) {
+export default function RevealCard({ matchData, loading, error, onRetry, onReveal }) {
+  const { showToast } = useToast();
   const [revealed, setRevealed] = useState(false);
   const [checkedItems, setCheckedItems] = useState({});
   const [showIdeas, setShowIdeas] = useState(false);
+
+  function handleOpenReveal() {
+    setRevealed(true);
+    onReveal?.(matchData?.recipient);
+    if (matchData?.recipient?.displayName) {
+      showToast(`Secret Santa match revealed: ${matchData.recipient.displayName}!`);
+    }
+  }
 
   const storageKey = matchData?.event?.eventId && matchData?.recipient?.userId
     ? `santa_gift_checklist_${matchData.event.eventId}_${matchData.recipient.userId}`
@@ -126,7 +136,7 @@ export default function RevealCard({ matchData, loading, error, onRetry }) {
         <Button
           variant={revealed ? 'secondary' : 'festive'}
           aria-expanded={revealed}
-          onClick={() => setRevealed((prev) => !prev)}
+          onClick={() => (revealed ? setRevealed(false) : handleOpenReveal())}
         >
           {revealed ? (
             <>
@@ -148,7 +158,7 @@ export default function RevealCard({ matchData, loading, error, onRetry }) {
             type="button"
             className={styles.giftEnvelope}
             aria-label="Open gift envelope to reveal your match"
-            onClick={() => setRevealed(true)}
+            onClick={handleOpenReveal}
             whileHover={{ scale: 1.04, y: -3 }}
             whileTap={{ scale: 0.97 }}
           >

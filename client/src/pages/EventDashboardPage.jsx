@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -69,49 +69,159 @@ export default function EventDashboardPage() {
   const [completing, setCompleting] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [matchRevealed, setMatchRevealed] = useState(false);
 
-  const loadAll = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await api.getEvent(eventId);
-      setDashboard(data);
+  const snapshotRef = useRef(null);
+  const inFlightRef = useRef(false);
 
-      const tasks = [];
-      if (data.isOrganizer) {
-        tasks.push(
-          api.listRestrictions(eventId).then((r) => setRestrictions(r.restrictions || []))
-        );
+  function buildSnapshot(data) {
+    const activeById = new Map();
+    for (const p of data.participants || []) {
+      if (p.status === 'ACTIVE') {
+        activeById.set(p.userId, {
+          displayName: p.displayName,
+          hasWishlist: Boolean(p.hasWishlist),
+        });
       }
-      if (data.myParticipation) {
-        tasks.push(
-          api.getMyWishlist(eventId).then((w) => setWishlistItems(w.items || []))
-        );
-      }
-      if (data.myParticipation?.status === 'ACTIVE' && data.event.status !== 'OPEN') {
-        setMatchLoading(true);
-        setMatchError('');
-        tasks.push(
-          api
-            .getMyMatch(eventId)
-            .then((m) => setMatchData(m))
-            .catch((err) => setMatchError(err.message || 'Could not load your match.'))
-            .finally(() => setMatchLoading(false))
-        );
-      } else {
-        setMatchData(null);
-      }
-
-      await Promise.all(tasks);
-    } catch (err) {
-      setError(err.message || 'Failed to load event.');
-    } finally {
-      setLoading(false);
     }
-  }, [eventId]);
+    return {
+      status: data.event?.status,
+      lastRematchedAt: data.event?.lastRematchedAt || null,
+      activeById,
+    };
+  }
+
+  function announceDiff(prev, nextData) {
+    if (!prev) return;
+    const next = buildSnapshot(nextData);
+    const myId = nextData.myParticipation?.userId;
+
+    for (const [uid, info] of next.activeById.entries()) {
+      if (!prev.activeById.has(uid) && uid !== myId) {
+        showToast(`${info.displayName} joined the Secret Santa exchange!`, 'info');
+      } else if (prev.activeById.has(uid) && uid !== myId) {
+        const oldInfo = prev.activeById.get(uid);
+        if (!oldInfo.hasWishlist && info.hasWishlist) {
+          showToast(`${info.displayName} saved their wishlist.`, 'info');
+        }
+      }
+    }
+
+    for (const [uid, oldInfo] of prev.activeById.entries()) {
+      if (!next.activeById.has(uid) && uid !== myId) {
+        showToast(`${oldInfo.displayName} left or was removed from the exchange.`, 'info');
+      }
+    }
+
+    if (prev.status === 'OPEN' && next.status === 'DRAWN') {
+      showToast('Secret Santa draw generated! Tap to reveal your match.');
+    } else if (next.lastRematchedAt && next.lastRematchedAt !== prev.lastRematchedAt) {
+      showToast('Assignments were updated after a withdrawal — check your reveal card!', 'info');
+    } else if (prev.status !== 'COMPLETED' && next.status === 'COMPLETED') {
+      showToast('This Secret Santa exchange has been marked complete!');
+    }
+  }
+
+  const loadAll = useCallback(
+    async ({ silent = false, notifyChanges = false } = {}) => {
+      if (inFlightRef.current && silent) return;
+      inFlightRef.current = true;
+
+      if (!silent) {
+        setLoading(true);
+        setError('');
+      }
+
+      try {
+        const data = await api.getEvent(eventId);
+        if (notifyChanges && snapshotRef.current) {
+          announceDiff(snapshotRef.current, data);
+        }
+        snapshotRef.current = buildSnapshot(data);
+        setDashboard(data);
+
+        const myId = data.myParticipation?.userId;
+        if (data.event?.status === 'OPEN') {
+          setMatchRevealed(false);
+        } else if (myId) {
+          try {
+            const revealKey = `santa_match_revealed_${eventId}_${myId}_${data.event?.lastRematchedAt || 'initial'}`;
+            setMatchRevealed(localStorage.getItem(revealKey) === 'true');
+          } catch {
+            // ignore storage errors
+          }
+        }
+
+        const tasks = [];
+        if (data.isOrganizer) {
+          tasks.push(
+            api.listRestrictions(eventId).then((r) => setRestrictions(r.restrictions || []))
+          );
+        }
+        if (data.myParticipation) {
+          tasks.push(
+            api.getMyWishlist(eventId).then((w) => setWishlistItems(w.items || []))
+          );
+        }
+        if (data.myParticipation?.status === 'ACTIVE' && data.event.status !== 'OPEN') {
+          if (!silent) {
+            setMatchLoading(true);
+            setMatchError('');
+          }
+          tasks.push(
+            api
+              .getMyMatch(eventId)
+              .then((m) => {
+                setMatchData(m);
+                setMatchError('');
+              })
+              .catch((err) => setMatchError(err.message || 'Could not load your match.'))
+              .finally(() => setMatchLoading(false))
+          );
+        } else {
+          setMatchData(null);
+        }
+
+        await Promise.all(tasks);
+      } catch (err) {
+        if (!silent) {
+          setError(err.message || 'Failed to load event.');
+        }
+      } finally {
+        inFlightRef.current = false;
+        if (!silent) {
+          setLoading(false);
+        }
+      }
+    },
+    [eventId, showToast]
+  );
 
   useEffect(() => {
-    loadAll();
+    snapshotRef.current = null;
+    loadAll({ silent: false, notifyChanges: false });
+  }, [loadAll]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        loadAll({ silent: true, notifyChanges: true });
+      }
+    }, 5000);
+
+    const handleVisibleOrFocus = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        loadAll({ silent: true, notifyChanges: true });
+      }
+    };
+
+    window.addEventListener('focus', handleVisibleOrFocus);
+    document.addEventListener('visibilitychange', handleVisibleOrFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleVisibleOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibleOrFocus);
+    };
   }, [loadAll]);
 
   async function handleCopyInvite() {
@@ -147,7 +257,7 @@ export default function EventDashboardPage() {
       const res = await api.runDraw(eventId);
       setDrawConfirmOpen(false);
       showToast(`Draw generated for ${res.participantCount} participants.`);
-      await loadAll();
+      await loadAll({ silent: true, notifyChanges: false });
     } catch (err) {
       setDrawConfirmOpen(false);
       setError(err.message || 'Draw failed.');
@@ -162,7 +272,7 @@ export default function EventDashboardPage() {
     try {
       await api.completeEvent(eventId);
       showToast('Exchange marked as completed.');
-      await loadAll();
+      await loadAll({ silent: true, notifyChanges: false });
     } catch (err) {
       setError(err.message || 'Could not mark event completed.');
     } finally {
@@ -193,7 +303,7 @@ export default function EventDashboardPage() {
       const res = await api.leaveEvent(eventId, false);
       setLeaveConfirmOpen(false);
       showToast(`You left this event (${res.strategy}).`, 'info');
-      await loadAll();
+      await loadAll({ silent: true, notifyChanges: false });
     } catch (err) {
       setLeaveConfirmOpen(false);
       setError(err.message || 'Could not leave event.');
@@ -208,7 +318,7 @@ export default function EventDashboardPage() {
       const res = await api.removeParticipant(eventId, userId, confirmRedraw);
       setPendingRedrawUserId(null);
       showToast(`Participant removed (${res.strategy}).`, 'info');
-      await loadAll();
+      await loadAll({ silent: true, notifyChanges: false });
     } catch (err) {
       if (err.code === 'REDRAW_REQUIRED') {
         setPendingRedrawUserId(userId);
@@ -239,6 +349,35 @@ export default function EventDashboardPage() {
   const activeCount = activeMembers.length;
   const wishlistReadyCount = activeMembers.filter((p) => p.hasWishlist).length;
   const readinessPct = activeCount > 0 ? Math.round((wishlistReadyCount / activeCount) * 100) : 0;
+
+  let overallProgressPct = 0;
+  let progressStageLabel = 'Exchange progress · Invite & Wishlists';
+  if (event.status === 'COMPLETED') {
+    overallProgressPct = 100;
+    progressStageLabel = 'Exchange progress · Exchange Complete';
+  } else if (event.status === 'DRAWN') {
+    overallProgressPct = matchRevealed ? 88 : 72;
+    progressStageLabel = matchRevealed
+      ? 'Exchange progress · Secret Match Revealed'
+      : 'Exchange progress · Draw Ready (Tap to reveal)';
+  } else {
+    const joinScore = (Math.min(activeCount, 3) / 3) * 25;
+    const wishlistScore = (readinessPct / 100) * 20;
+    overallProgressPct = Math.round(joinScore + wishlistScore);
+  }
+
+  function handleMatchRevealed() {
+    setMatchRevealed(true);
+    const myId = myParticipation?.userId;
+    if (myId) {
+      try {
+        const revealKey = `santa_match_revealed_${eventId}_${myId}_${event.lastRematchedAt || 'initial'}`;
+        localStorage.setItem(revealKey, 'true');
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }
   const inviteLink = `${window.location.origin}/join/${event.inviteCode}`;
   const exchangeCountdown = formatCountdownLabel(event.exchangeDate, 'Exchange in');
   const deadlineCountdown = formatCountdownLabel(event.registrationDeadline, 'Closes in');
@@ -381,7 +520,13 @@ export default function EventDashboardPage() {
             <div>
               <div className={styles.stepTitle}>Secret Draw &amp; Reveal</div>
               <div className={styles.stepSub}>
-                {event.status === 'OPEN' ? 'Waiting on organizer' : 'Private matches ready'}
+                {event.status === 'OPEN'
+                  ? 'Waiting on organizer'
+                  : event.status === 'COMPLETED'
+                    ? 'All matches revealed'
+                    : matchRevealed
+                      ? 'Secret match revealed'
+                      : 'Draw ready · Tap to reveal'}
               </div>
             </div>
           </div>
@@ -400,17 +545,24 @@ export default function EventDashboardPage() {
           </div>
         </div>
 
-        {/* Wishlist Readiness Meter */}
+        {/* Dynamic Event Lifecycle Progress Bar */}
         {activeCount > 0 && (
           <div className={styles.readinessBar}>
             <div className={styles.readinessTop}>
-              <span>Wishlist readiness</span>
+              <span>{progressStageLabel}</span>
               <span>
-                {wishlistReadyCount} of {activeCount} ready ({readinessPct}%)
+                {overallProgressPct}% · {wishlistReadyCount} of {activeCount} ready
               </span>
             </div>
-            <div className={styles.track} role="progressbar" aria-valuenow={readinessPct} aria-valuemin={0} aria-valuemax={100}>
-              <div className={styles.fill} style={{ width: `${readinessPct}%` }} />
+            <div
+              className={styles.track}
+              role="progressbar"
+              aria-label="Event exchange progress"
+              aria-valuenow={overallProgressPct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div className={styles.fill} style={{ width: `${overallProgressPct}%` }} />
             </div>
           </div>
         )}
@@ -434,7 +586,8 @@ export default function EventDashboardPage() {
           matchData={matchData}
           loading={matchLoading}
           error={matchError}
-          onRetry={loadAll}
+          onRetry={() => loadAll({ silent: true, notifyChanges: false })}
+          onReveal={handleMatchRevealed}
         />
       )}
 
@@ -452,18 +605,20 @@ export default function EventDashboardPage() {
                 const res = await api.updateMyWishlist(eventId, items);
                 setWishlistItems(res.items || []);
                 showToast('Private wishlist saved.');
-                await loadAll();
+                await loadAll({ silent: true, notifyChanges: false });
               }}
               onAddItem={async (item) => {
                 const res = await api.addWishlistItem(eventId, item);
                 setWishlistItems(res.items || []);
                 showToast(`Added "${item.title}" to your private wishlist.`);
+                await loadAll({ silent: true, notifyChanges: false });
                 return res.items || [];
               }}
               onRemoveItem={async (itemId) => {
                 const res = await api.deleteWishlistItem(eventId, itemId);
                 setWishlistItems(res.items || []);
                 showToast('Item removed from wishlist.', 'info');
+                await loadAll({ silent: true, notifyChanges: false });
                 return res.items || [];
               }}
             />

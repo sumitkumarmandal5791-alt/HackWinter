@@ -27,7 +27,17 @@ import cardWishlistImg from '../assets/illustrations/card-wishlist.webp';
 import GiftMarketplacePanel from './wishlist/GiftMarketplacePanel';
 import styles from './WishlistPanel.module.css';
 
-function validateItem({ title, note, priceHint, url }, existingMeta = null) {
+function getItemPrice(item) {
+  const raw = item?.price !== undefined ? item.price : item?.priceHint;
+  const num = Number(raw);
+  return Number.isFinite(num) && num > 0 ? num : 0;
+}
+
+function validateItem(
+  { title, note, priceHint, url },
+  existingMeta = null,
+  { budgetLimit, currency = 'INR', otherItemsTotal = 0 } = {}
+) {
   const cleanTitle = title.trim();
   if (!cleanTitle) return { error: 'Please enter a gift title.' };
 
@@ -41,6 +51,18 @@ function validateItem({ title, note, priceHint, url }, existingMeta = null) {
     parsedPrice = Number(priceHint);
     if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
       return { error: 'Price hint must be a non-negative number.' };
+    }
+    if (Number.isFinite(budgetLimit) && budgetLimit > 0) {
+      if (parsedPrice > budgetLimit) {
+        return {
+          error: `Price cannot exceed the event budget of ${formatCurrency(budgetLimit, currency)}.`,
+        };
+      }
+      if (otherItemsTotal + parsedPrice > budgetLimit) {
+        return {
+          error: `Wishlist total (${formatCurrency(otherItemsTotal + parsedPrice, currency)}) exceeds the event budget of ${formatCurrency(budgetLimit, currency)}.`,
+        };
+      }
     }
   }
 
@@ -94,6 +116,11 @@ export default function WishlistPanel({
     setItems(initialItems);
   }, [initialItems]);
 
+  const parsedBudget = Number(eventBudget);
+  const hasBudgetLimit = Number.isFinite(parsedBudget) && parsedBudget > 0;
+  const totalUsed = items.reduce((sum, item) => sum + getItemPrice(item), 0);
+  const remainingBudget = hasBudgetLimit ? Math.max(0, parsedBudget - totalUsed) : null;
+
   function handleAddManualItem(e) {
     e.preventDefault();
     setError('');
@@ -104,7 +131,11 @@ export default function WishlistPanel({
       return;
     }
 
-    const result = validateItem({ title, note, priceHint, url });
+    const result = validateItem({ title, note, priceHint, url }, null, {
+      budgetLimit: hasBudgetLimit ? parsedBudget : undefined,
+      currency: eventCurrency,
+      otherItemsTotal: totalUsed,
+    });
     if (result.error) {
       setError(result.error);
       return;
@@ -134,7 +165,15 @@ export default function WishlistPanel({
     e.preventDefault();
     setError('');
     const currentItem = items[editingIndex];
-    const result = validateItem(editDraft, currentItem);
+    const otherTotal = items.reduce(
+      (sum, it, idx) => (idx === editingIndex ? sum : sum + getItemPrice(it)),
+      0
+    );
+    const result = validateItem(editDraft, currentItem, {
+      budgetLimit: hasBudgetLimit ? parsedBudget : undefined,
+      currency: eventCurrency,
+      otherItemsTotal: otherTotal,
+    });
     if (result.error) {
       setError(result.error);
       return;
@@ -186,6 +225,12 @@ export default function WishlistPanel({
   async function handlePersist() {
     setError('');
     setSavedMsg('');
+    if (hasBudgetLimit && totalUsed > parsedBudget) {
+      setError(
+        `Wishlist total (${formatCurrency(totalUsed, eventCurrency)}) exceeds the event budget of ${formatCurrency(parsedBudget, eventCurrency)}. Remove or adjust items before saving.`
+      );
+      return;
+    }
     setSaving(true);
     try {
       await onSave(items);
@@ -244,6 +289,18 @@ export default function WishlistPanel({
         </button>
       </div>
 
+      {hasBudgetLimit && (
+        <div className={styles.budgetBar} role="status">
+          <span>
+            Event budget: <strong>{formatCurrency(parsedBudget, eventCurrency)}</strong>
+          </span>
+          <span>
+            Used: <strong>{formatCurrency(totalUsed, eventCurrency)}</strong> · Remaining:{' '}
+            <strong>{formatCurrency(remainingBudget, eventCurrency)}</strong>
+          </span>
+        </div>
+      )}
+
       {activeTab === 'explore' ? (
         <GiftMarketplacePanel
           existingItems={items}
@@ -260,7 +317,7 @@ export default function WishlistPanel({
           </div>
 
           {!disabled && (
-            <form onSubmit={handleAddManualItem} className={styles.formBox}>
+            <form onSubmit={handleAddManualItem} className={styles.formBox} noValidate>
               <div className={styles.fullSpan}>
                 <Input
                   id="wl-title"
@@ -278,10 +335,11 @@ export default function WishlistPanel({
                 label="Approx. Price (optional)"
                 type="number"
                 min="0"
+                max={hasBudgetLimit ? parsedBudget : undefined}
                 step="1"
                 value={priceHint}
                 onChange={(e) => setPriceHint(e.target.value)}
-                placeholder="450"
+                placeholder={hasBudgetLimit ? `Max ${parsedBudget}` : '450'}
               />
 
               <Input
@@ -346,7 +404,7 @@ export default function WishlistPanel({
                 return (
                   <li key={`${item.itemId || item.title}-${index}`} className={styles.item}>
                     {editingIndex === index ? (
-                      <form onSubmit={handleSaveEdit} className={styles.editForm}>
+                      <form onSubmit={handleSaveEdit} className={styles.editForm} noValidate>
                         <Input
                           id={`edit-title-${index}`}
                           label="Gift Title *"
@@ -359,6 +417,7 @@ export default function WishlistPanel({
                             label="Approx. Price"
                             type="number"
                             min="0"
+                            max={hasBudgetLimit ? parsedBudget : undefined}
                             value={editDraft.priceHint}
                             onChange={(e) => setEditDraft((d) => ({ ...d, priceHint: e.target.value }))}
                           />

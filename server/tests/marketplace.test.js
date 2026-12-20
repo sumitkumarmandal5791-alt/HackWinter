@@ -194,5 +194,37 @@ describe('Gift Marketplace backend service & authenticated routes', () => {
     });
     assert.equal(delRes.status, 200);
     assert.equal(delRes.data.items.length, 0);
+
+    // Budget cap enforcement: reject item over event budget (1500) and cumulative overflow
+    const overBudgetItem = await invoke(`/events/${eventId}/my-wishlist/items`, {
+      method: 'POST',
+      user: alice,
+      body: { title: 'Luxury Headphones', priceHint: 2000 },
+    });
+    assert.equal(overBudgetItem.status, 400);
+    assert.equal(overBudgetItem.data.error.code, 'BUDGET_EXCEEDED');
+
+    const firstValid = await invoke(`/events/${eventId}/my-wishlist/items`, {
+      method: 'POST',
+      user: alice,
+      body: { title: 'Travel Mug', priceHint: 900 },
+    });
+    assert.equal(firstValid.status, 201);
+
+    const cumulativeOver = await invoke(`/events/${eventId}/my-wishlist/items`, {
+      method: 'POST',
+      user: alice,
+      body: { title: 'Tea Gift Set', priceHint: 700 },
+    });
+    assert.equal(cumulativeOver.status, 400);
+    assert.equal(cumulativeOver.data.error.code, 'BUDGET_EXCEEDED');
+
+    const putOver = await invoke(`/events/${eventId}/my-wishlist`, {
+      method: 'PUT',
+      user: alice,
+      body: { items: [{ title: 'Item A', priceHint: 1000 }, { title: 'Item B', priceHint: 600 }] },
+    });
+    assert.equal(putOver.status, 400);
+    assert.equal(putOver.data.error.code, 'BUDGET_EXCEEDED');
   });
 });

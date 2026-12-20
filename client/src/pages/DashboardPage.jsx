@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Gift } from 'lucide-react';
 import { api } from '../api/apiClient';
 import { useAuth } from '../auth/AuthContext';
+import { useToast } from '../context/ToastContext';
 import emptyTreeImg from '../assets/illustrations/empty-tree.webp';
 import vanTreeImg from '../assets/illustrations/van-tree.png';
 import { Alert, Button, EmptyState, SkeletonCard, TicketCard } from '../components/common';
@@ -19,25 +20,82 @@ import styles from './DashboardPage.module.css';
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { showToast } = useToast();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadEvents = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await api.listEvents();
-      setEvents(res.events || []);
-    } catch (err) {
-      setError(err.message || 'Could not load your dashboard.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const prevStatusMapRef = useRef(null);
+  const inFlightRef = useRef(false);
+
+  const loadEvents = useCallback(
+    async ({ silent = false, notifyChanges = false } = {}) => {
+      if (inFlightRef.current && silent) return;
+      inFlightRef.current = true;
+
+      if (!silent) {
+        setLoading(true);
+        setError('');
+      }
+
+      try {
+        const res = await api.listEvents();
+        const nextList = res.events || [];
+        if (notifyChanges && prevStatusMapRef.current) {
+          for (const ev of nextList) {
+            const prev = prevStatusMapRef.current.get(ev.eventId);
+            if (prev && prev.status === 'OPEN' && ev.status === 'DRAWN') {
+              showToast(`"${ev.name}" draw is ready! Open it to reveal your match.`);
+            } else if (prev && prev.participantStatus === 'ACTIVE' && ev.participantStatus === 'DROPPED') {
+              showToast(`You are no longer active in "${ev.name}".`, 'info');
+            }
+          }
+        }
+        prevStatusMapRef.current = new Map(
+          nextList.map((ev) => [
+            ev.eventId,
+            { status: ev.status, participantStatus: ev.participantStatus },
+          ])
+        );
+        setEvents(nextList);
+      } catch (err) {
+        if (!silent) {
+          setError(err.message || 'Could not load your dashboard.');
+        }
+      } finally {
+        inFlightRef.current = false;
+        if (!silent) {
+          setLoading(false);
+        }
+      }
+    },
+    [showToast]
+  );
 
   useEffect(() => {
-    loadEvents();
+    loadEvents({ silent: false, notifyChanges: false });
+  }, [loadEvents]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        loadEvents({ silent: true, notifyChanges: true });
+      }
+    }, 8000);
+
+    const handleVisibleOrFocus = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        loadEvents({ silent: true, notifyChanges: true });
+      }
+    };
+
+    window.addEventListener('focus', handleVisibleOrFocus);
+    document.addEventListener('visibilitychange', handleVisibleOrFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleVisibleOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibleOrFocus);
+    };
   }, [loadEvents]);
 
   const organized = events.filter((ev) => ev.isOrganizer);
