@@ -115,6 +115,8 @@ export default function EventDashboardPage() {
 
     if (prev.status === 'OPEN' && next.status === 'DRAWN') {
       showToast('Secret Santa draw generated! Tap to reveal your match.');
+    } else if (prev.status === 'DRAWN' && next.status === 'OPEN') {
+      showToast('Draw was reopened because fewer than 3 active participants remain.', 'info');
     } else if (next.lastRematchedAt && next.lastRematchedAt !== prev.lastRematchedAt) {
       showToast('Assignments were updated after a withdrawal — check your reveal card!', 'info');
     } else if (prev.status !== 'COMPLETED' && next.status === 'COMPLETED') {
@@ -158,7 +160,7 @@ export default function EventDashboardPage() {
             api.listRestrictions(eventId).then((r) => setRestrictions(r.restrictions || []))
           );
         }
-        if (data.myParticipation) {
+        if (data.myParticipation && !silent) {
           tasks.push(
             api.getMyWishlist(eventId).then((w) => setWishlistItems(w.items || []))
           );

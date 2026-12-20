@@ -32,7 +32,7 @@ function SidebarContent({ user, logout, onNavigate }) {
 
   return (
     <>
-      <Link to="/dashboard" className={styles.brand} onClick={onNavigate}>
+      <Link to="/" className={styles.brand} onClick={onNavigate} title="Go to Landing Page">
         <span className={styles.brandIcon}>
           <Gift size={18} aria-hidden="true" />
         </span>
@@ -117,7 +117,7 @@ export default function AppLayout({ children }) {
 
       <div className={styles.contentCol}>
         <header className={styles.mobileBar}>
-          <Link to="/dashboard" className={styles.mobileBrand}>
+          <Link to="/" className={styles.mobileBrand} title="Go to Landing Page">
             <span className={styles.brandIcon}>
               <Gift size={18} aria-hidden="true" />
             </span>
