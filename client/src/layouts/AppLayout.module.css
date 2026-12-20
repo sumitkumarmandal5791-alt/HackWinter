@@ -116,7 +116,7 @@
 }
 
 .sidebarFooter {
-  padding-top: 2rem;
+  padding-top: 2.9rem;
   margin-top: auto;
 }
 
@@ -126,7 +126,7 @@
   flex-direction: column;
   align-items: stretch;
   gap: 0.7rem;
-  padding: 2.3rem 0.8rem 0.85rem;
+  padding: 3.1rem 0.8rem 0.85rem;
   border-radius: 18px;
   background-color: #F3C8D5;
   border: 1px solid rgba(183, 25, 45, 0.14);
@@ -134,10 +134,10 @@
 
 .footerTreeImg {
   position: absolute;
-  top: -38px;
+  top: -42px;
   left: 50%;
   transform: translateX(-50%);
-  width: 78px;
+  width: 128px;
   height: auto;
   pointer-events: none;
   user-select: none;

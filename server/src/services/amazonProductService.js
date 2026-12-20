@@ -142,8 +142,7 @@ function createAmazonProductService(deps = {}) {
         configured: false,
         available: false,
         reason: 'AMAZON_CREATORS_NOT_CONFIGURED',
-        message:
-          'Amazon Creators API credentials are not configured on the backend. Use the Amazon product link fallback to add gifts to your wishlist.',
+        message: 'Amazon product search is not enabled on this server.',
         products: [],
         categories: PRODUCT_CATEGORIES,
         fallbackEnabled: true,

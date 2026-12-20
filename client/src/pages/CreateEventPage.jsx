@@ -11,7 +11,13 @@ import {
 } from 'lucide-react';
 import { api } from '../api/apiClient';
 import { useToast } from '../context/ToastContext';
-import { Alert, Badge, Button, Card, Input } from '../components/common';
+import { Alert, Badge, Button, Input, TicketCard } from '../components/common';
+import cardCreateImg from '../assets/illustrations/card-create.webp';
+import vanTreeImg from '../assets/illustrations/van-tree.png';
+import doodleBow from '../assets/illustrations/doodle-bow.png';
+import doodleGift from '../assets/illustrations/doodle-gift.png';
+import doodleHolly from '../assets/illustrations/doodle-holly.png';
+import doodleGingerbread from '../assets/illustrations/doodle-gingerbread.png';
 import { formatCurrency, formatDateTime } from '../utils/formatters';
 import styles from './CreateEventPage.module.css';
 
@@ -24,25 +30,6 @@ const CURRENCY_OPTIONS = [
   { code: 'CAD', label: 'CAD — Canadian Dollar (C$)' },
   { code: 'SGD', label: 'SGD — Singapore Dollar (S$)' },
 ];
-
-function FestiveParcelIllustration() {
-  return (
-    <svg
-      width="56"
-      height="56"
-      viewBox="0 0 64 64"
-      fill="none"
-      aria-hidden="true"
-      style={{ flexShrink: 0 }}
-    >
-      <rect x="10" y="24" width="44" height="32" rx="6" fill="#FAF7F2" stroke="#1B4332" strokeWidth="2.5" />
-      <rect x="7" y="18" width="50" height="10" rx="4" fill="#FFFFFF" stroke="#1B4332" strokeWidth="2.5" />
-      <rect x="28" y="18" width="8" height="38" fill="#A62639" />
-      <path d="M32 18c-5 0-11-3.5-11-8s5-5 8-2c1.5 1.5 2.5 4.5 3 10Z" fill="#B68D1B" />
-      <path d="M32 18c5 0 11-3.5 11-8s-5-5-8-2c-1.5 1.5-2.5 4.5-3 10Z" fill="#B68D1B" />
-    </svg>
-  );
-}
 
 export default function CreateEventPage() {
   const navigate = useNavigate();
@@ -130,27 +117,44 @@ export default function CreateEventPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <Link to="/dashboard" className={styles.backLink}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            Back to Dashboard
-          </Link>
-        </div>
-        <h1 className={styles.heading}>Create Secret Santa Event</h1>
-        <p className={styles.sub}>
-          Configure your exchange rules, gift budget, and dates. Invite links and exclusion rules
-          will be ready as soon as the event is created.
-        </p>
-      </div>
-
       <div className={styles.grid}>
         {/* Main Form Column */}
         <form onSubmit={handleSubmit} className={styles.formCol} noValidate>
+          <TicketCard
+            as="header"
+            illustration={cardCreateImg}
+            stubTone="pink"
+            stubLabel="HOST STUDIO"
+            stubSize="sm"
+          >
+            <div className={styles.topRow}>
+              <Link to="/dashboard" className={styles.backLink}>
+                <ArrowLeft size={15} aria-hidden="true" />
+                Back to Dashboard
+              </Link>
+              <span className={styles.sealChip}>
+                <Sparkles size={13} aria-hidden="true" />
+                Host Studio
+              </span>
+            </div>
+            <h1 className={styles.heading}>Create Secret Santa Event</h1>
+            <p className={styles.sub}>
+              Configure your exchange rules, gift budget, and dates. Invite links and exclusion
+              rules will be ready as soon as the event is created.
+            </p>
+          </TicketCard>
+
           {error && <Alert tone="error">{error}</Alert>}
 
           {/* Section 1: Event Information */}
-          <Card as="section" className={styles.sectionCard}>
+          <TicketCard
+            as="section"
+            illustration={doodleGift}
+            stubTone="cream"
+            stubLabel="STEP 01"
+            stubSize="sm"
+            stubBarcode={false}
+          >
             <div className={styles.sectionHead}>
               <span className={styles.sectionIcon}>
                 <FileText size={18} aria-hidden="true" />
@@ -173,6 +177,7 @@ export default function CreateEventPage() {
                 maxLength={100}
                 value={name}
                 error={fieldErrors.name}
+                className={styles.fieldControl}
                 onChange={(e) => {
                   setName(e.target.value);
                   if (fieldErrors.name) setFieldErrors((f) => ({ ...f, name: undefined }));
@@ -188,16 +193,24 @@ export default function CreateEventPage() {
                   label="Description (optional)"
                   maxLength={500}
                   value={description}
+                  className={styles.fieldControl}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Shipping notes, gift theme, or delivery tips across cities..."
                 />
                 <div className={styles.charCount}>{description.length} / 500</div>
               </div>
             </div>
-          </Card>
+          </TicketCard>
 
           {/* Section 2: Gift Settings */}
-          <Card as="section" className={styles.sectionCard}>
+          <TicketCard
+            as="section"
+            illustration={doodleBow}
+            stubTone="pink"
+            stubLabel="STEP 02"
+            stubSize="sm"
+            stubBarcode={false}
+          >
             <div className={styles.sectionHead}>
               <span className={styles.sectionIcon}>
                 <Wallet size={18} aria-hidden="true" />
@@ -220,6 +233,7 @@ export default function CreateEventPage() {
                 max="1000000"
                 value={budget}
                 error={fieldErrors.budget}
+                className={styles.fieldControl}
                 onChange={(e) => {
                   setBudget(e.target.value);
                   if (fieldErrors.budget) setFieldErrors((f) => ({ ...f, budget: undefined }));
@@ -233,6 +247,7 @@ export default function CreateEventPage() {
                 label="Currency *"
                 value={currency}
                 error={fieldErrors.currency}
+                className={styles.fieldControl}
                 onChange={(e) => setCurrency(e.target.value)}
                 hint="Displayed alongside wishlists and budgets."
               >
@@ -243,10 +258,17 @@ export default function CreateEventPage() {
                 ))}
               </Input>
             </div>
-          </Card>
+          </TicketCard>
 
           {/* Section 3: Event Schedule */}
-          <Card as="section" className={styles.sectionCard}>
+          <TicketCard
+            as="section"
+            illustration={doodleHolly}
+            stubTone="cream"
+            stubLabel="STEP 03"
+            stubSize="sm"
+            stubBarcode={false}
+          >
             <div className={styles.sectionHead}>
               <span className={styles.sectionIcon}>
                 <Calendar size={18} aria-hidden="true" />
@@ -266,6 +288,7 @@ export default function CreateEventPage() {
                 type="datetime-local"
                 value={registrationDeadline}
                 error={fieldErrors.registrationDeadline}
+                className={styles.fieldControl}
                 onChange={(e) => {
                   setRegistrationDeadline(e.target.value);
                   if (fieldErrors.registrationDeadline) {
@@ -282,6 +305,7 @@ export default function CreateEventPage() {
                 min={registrationDeadline || undefined}
                 value={exchangeDate}
                 error={fieldErrors.exchangeDate}
+                className={styles.fieldControl}
                 onChange={(e) => {
                   setExchangeDate(e.target.value);
                   if (fieldErrors.exchangeDate) {
@@ -291,10 +315,17 @@ export default function CreateEventPage() {
                 hint="Target date for unboxing or gift delivery."
               />
             </div>
-          </Card>
+          </TicketCard>
 
           {/* Section 4: Participation Settings */}
-          <Card as="section" className={styles.sectionCard}>
+          <TicketCard
+            as="section"
+            illustration={doodleGingerbread}
+            stubTone="rose"
+            stubLabel="STEP 04"
+            stubSize="sm"
+            stubBarcode={false}
+          >
             <div className={styles.sectionHead}>
               <span className={styles.sectionIcon}>
                 <Users size={18} aria-hidden="true" />
@@ -326,15 +357,15 @@ export default function CreateEventPage() {
                 </p>
               </div>
             </label>
-          </Card>
+          </TicketCard>
 
           <div className={styles.actionBar}>
-            <Link to="/events">
-              <Button variant="secondary" size="lg">
+            <Link to="/events" className={styles.cancelLink}>
+              <Button variant="secondary" size="lg" className={styles.secondaryBtn}>
                 Cancel
               </Button>
             </Link>
-            <Button type="submit" size="lg" loading={submitting}>
+            <Button type="submit" size="lg" loading={submitting} className={styles.submitBtn}>
               Create Event
             </Button>
           </div>
@@ -342,21 +373,29 @@ export default function CreateEventPage() {
 
         {/* Right Preview & Guidance Column */}
         <aside className={styles.sideCol} aria-label="Event summary preview">
-          <div className={styles.illustrationWrap}>
-            <FestiveParcelIllustration />
-            <div>
-              <div className={styles.illustrationTitle}>Ready for Cross-City Gifting</div>
-              <p className={styles.illustrationSub}>
-                Every match and wishlist stays private in AWS DynamoDB — even you as organizer
-                never see who drew whom.
-              </p>
-            </div>
-          </div>
+          <TicketCard
+            illustration={vanTreeImg}
+            stubTone="pink"
+            stubLabel="PRIVACY"
+            stubSize="sm"
+            stubBarcode={false}
+          >
+            <div className={styles.illustrationTitle}>Ready for Cross-City Gifting</div>
+            <p className={styles.illustrationSub}>
+              Every match and wishlist stays private — even you as organizer never see who drew
+              whom.
+            </p>
+          </TicketCard>
 
-          <Card>
+          <TicketCard
+            illustration={doodleGift}
+            stubTone="cream"
+            stubLabel="VOUCHER"
+            stubSize="sm"
+          >
             <div className={styles.previewHeader}>
               <span className={styles.previewEyebrow}>Live Event Preview</span>
-              <Badge tone="gold">OPEN</Badge>
+              <Badge className={styles.openBadge}>OPEN</Badge>
             </div>
 
             <div className={styles.previewBox}>
@@ -408,9 +447,9 @@ export default function CreateEventPage() {
                 </div>
               </div>
             </div>
-          </Card>
+          </TicketCard>
 
-          <Card>
+          <TicketCard>
             <h2 className={styles.sectionTitle} style={{ marginBottom: '0.75rem' }}>
               What Happens Next
             </h2>
@@ -428,7 +467,7 @@ export default function CreateEventPage() {
                 <span>Run the draw — each person reveals only their own recipient and wishlist.</span>
               </li>
             </ul>
-          </Card>
+          </TicketCard>
         </aside>
       </div>
     </div>

@@ -4,8 +4,9 @@ import { CalendarDays, Heart, PlusCircle } from 'lucide-react';
 import { motion } from 'motion/react';
 import { api } from '../api/apiClient';
 import { useToast } from '../context/ToastContext';
-import emptyTreeImg from '../assets/illustrations/empty-tree.jpg';
-import { Alert, Button, EmptyState, Modal, SkeletonCard } from '../components/common';
+import emptyTreeImg from '../assets/illustrations/empty-tree.webp';
+import ornamentImgTwo from '../assets/illustrations/vintage-ticket-ornaments-2.png';
+import { Alert, Button, EmptyState, Modal, SkeletonCard, TicketCard } from '../components/common';
 import EventCard from '../components/events/EventCard';
 import { pageVariants } from '../animations/motion/variants';
 import styles from './EventsPage.module.css';
@@ -90,13 +91,21 @@ export default function EventsPage() {
       </div>
 
       {isWishlistView && (
-        <div className={styles.wishlistBanner}>
-          <Heart size={16} className={styles.wishlistIcon} aria-hidden="true" />
-          <span>
-            Wishlists are private per exchange — only your assigned Secret Santa can see your items
-            once names are drawn.
-          </span>
-        </div>
+        <TicketCard
+          illustration={ornamentImgTwo}
+          stubTone="cream"
+          stubLabel="PRIVATE"
+          stubSize="sm"
+          stubBarcode={false}
+        >
+          <div className={styles.wishlistBanner}>
+            <Heart size={16} className={styles.wishlistIcon} aria-hidden="true" />
+            <span>
+              Wishlists are private per exchange — only your assigned Secret Santa can see your
+              items once names are drawn.
+            </span>
+          </div>
+        </TicketCard>
       )}
 
       <div className={styles.tabs} role="tablist" aria-label="Filter events">
@@ -137,33 +146,41 @@ export default function EventsPage() {
           <SkeletonCard lines={2} />
         </div>
       ) : visibleEvents.length === 0 ? (
-        <EmptyState
+        <TicketCard
           illustration={emptyTreeImg}
-          icon={CalendarDays}
-          title={
-            filter === 'completed'
-              ? 'No completed events yet'
-              : 'No active events found'
-          }
-          description={
-            filter === 'completed'
-              ? 'Finished exchanges will appear here once completed.'
-              : 'Create a new Secret Santa event or join using an invitation code.'
-          }
-          action={
-            filter !== 'completed' ? (
-              <Link to="/events/new">
-                <Button>Create Event</Button>
-              </Link>
-            ) : undefined
-          }
-        />
+          stubTone="cream"
+          stubLabel="EMPTY"
+          stubSize="md"
+        >
+          <EmptyState
+            icon={CalendarDays}
+            title={
+              filter === 'completed'
+                ? 'No completed events yet'
+                : 'No active events found'
+            }
+            description={
+              filter === 'completed'
+                ? 'Finished exchanges will appear here once completed.'
+                : 'Create a new Secret Santa event or join using an invitation code.'
+            }
+            action={
+              filter !== 'completed' ? (
+                <Link to="/events/new">
+                  <Button>Create Event</Button>
+                </Link>
+              ) : undefined
+            }
+          />
+        </TicketCard>
       ) : (
         <div className={styles.grid}>
-          {visibleEvents.map((ev) => (
+          {visibleEvents.map((ev, idx) => (
             <EventCard
               key={ev.eventId}
               event={ev}
+              variant="vintage"
+              ornamentVariant={isWishlistView ? 2 : (idx % 2) + 1}
               onDelete={ev.isOrganizer ? (target) => setDeleteTarget(target) : undefined}
             />
           ))}

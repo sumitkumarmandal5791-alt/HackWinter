@@ -20,14 +20,17 @@ import {
   Avatar,
   Badge,
   Button,
-  Card,
   CardDescription,
   CardHeader,
   CardTitle,
   EmptyState,
   Modal,
   SkeletonCard,
+  TicketCard,
 } from '../components/common';
+import welcomeSantaImg from '../assets/illustrations/welcome-santa.webp';
+import vanTreeImg from '../assets/illustrations/van-tree.png';
+import doodleGift from '../assets/illustrations/doodle-gift.png';
 import RevealCard from '../components/RevealCard';
 import WishlistPanel from '../components/WishlistPanel';
 import RestrictionManager from '../components/RestrictionManager';
@@ -263,7 +266,13 @@ export default function EventDashboardPage() {
       </div>
 
       {/* Event Summary & Progress Stepper */}
-      <Card as="section">
+      <TicketCard
+        as="section"
+        illustration={welcomeSantaImg}
+        stubTone="pink"
+        stubLabel="EXCHANGE"
+        stubSize="lg"
+      >
         <div className={styles.headerRow}>
           <div>
             <div className={styles.titleRow}>
@@ -417,7 +426,7 @@ export default function EventDashboardPage() {
           )}
           {error && <Alert tone="error">{error}</Alert>}
         </div>
-      </Card>
+      </TicketCard>
 
       {/* Secret Santa Reveal (prominent when DRAWN/COMPLETED) */}
       {myParticipation?.status === 'ACTIVE' && event.status !== 'OPEN' && (
@@ -482,7 +491,13 @@ export default function EventDashboardPage() {
 
         <div className={styles.sideCol}>
           {event.status === 'OPEN' && (
-            <Card as="section">
+            <TicketCard
+              as="section"
+              illustration={doodleGift}
+              stubTone="cream"
+              stubLabel="INVITE"
+              stubSize="sm"
+            >
               <CardHeader>
                 <div>
                   <CardTitle>Invite Participants</CardTitle>
@@ -515,10 +530,17 @@ export default function EventDashboardPage() {
                   </Button>
                 </div>
               </div>
-            </Card>
+            </TicketCard>
           )}
 
-          <Card as="section" aria-labelledby="participants-heading">
+          <TicketCard
+            as="section"
+            aria-labelledby="participants-heading"
+            illustration={vanTreeImg}
+            stubTone="sage"
+            stubLabel="ROSTER"
+            stubSize="sm"
+          >
             <CardHeader>
               <div>
                 <CardTitle id="participants-heading">
@@ -569,7 +591,7 @@ export default function EventDashboardPage() {
                 ))}
               </ul>
             )}
-          </Card>
+          </TicketCard>
         </div>
       </div>
 

@@ -2,10 +2,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  padding: 0.7rem;
-  background-color: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(183, 25, 45, 0.1);
-  border-radius: var(--radius-lg);
+  padding: 0.72rem;
+  background-color: rgba(250, 243, 232, 0.88);
+  border: 1px dashed rgba(159, 42, 75, 0.25);
+  border-radius: 14px;
   box-shadow: none;
 }
 
@@ -139,10 +139,18 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.4rem 0.55rem;
-  border-radius: var(--radius-md);
-  background-color: #FFFFFF;
-  border: 1px solid rgba(127, 168, 155, 0.35);
+  padding: 0.44rem 0.72rem;
+  border-radius: 10px;
+  background-color: #fffdf9;
+  border: 1px solid rgba(159, 42, 75, 0.22);
+  -webkit-mask-image:
+    radial-gradient(circle 5px at 0% 50%, transparent 5px, #000 5.4px),
+    radial-gradient(circle 5px at 100% 50%, transparent 5px, #000 5.4px);
+  -webkit-mask-composite: destination-in;
+  mask-image:
+    radial-gradient(circle 5px at 0% 50%, transparent 5px, #000 5.4px),
+    radial-gradient(circle 5px at 100% 50%, transparent 5px, #000 5.4px);
+  mask-composite: intersect;
   text-decoration: none;
   transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
 }

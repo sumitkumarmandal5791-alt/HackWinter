@@ -14,7 +14,8 @@ import {
   Truck,
   Wallet,
 } from 'lucide-react';
-import { Alert, Avatar, Badge, Button, Card, SkeletonLine } from './common';
+import { Alert, Avatar, Badge, Button, Card, SkeletonLine, TicketCard } from './common';
+import cardCreateImg from '../assets/illustrations/card-create.webp';
 import { formatCurrency, formatShortDate } from '../utils/formatters';
 import styles from './RevealCard.module.css';
 
@@ -100,8 +101,17 @@ export default function RevealCard({ matchData, loading, error, onRetry }) {
   );
 
   return (
-    <section aria-labelledby="reveal-heading" className={styles.revealCard}>
-      <div className={styles.banner}>
+    <TicketCard
+      as="section"
+      aria-labelledby="reveal-heading"
+      illustration={cardCreateImg}
+      stubTone="pink"
+      stubLabel="REVEAL"
+      stubSize="lg"
+      className={styles.revealTicket}
+    >
+      <div className={styles.revealCard}>
+        <div className={styles.banner}>
         <div>
           <h2 id="reveal-heading" className={styles.bannerTitle}>
             <Sparkles size={18} aria-hidden="true" />
@@ -296,6 +306,7 @@ export default function RevealCard({ matchData, loading, error, onRetry }) {
           </div>
         </motion.div>
       )}
-    </section>
+      </div>
+    </TicketCard>
   );
 }

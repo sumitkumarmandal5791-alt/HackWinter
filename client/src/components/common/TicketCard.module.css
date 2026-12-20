@@ -1,0 +1,280 @@
+.ticketShadow {
+  position: relative;
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 8px 18px rgba(84, 22, 42, 0.1));
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.interactive:hover {
+  filter: drop-shadow(0 14px 28px rgba(84, 22, 42, 0.16));
+}
+
+.ticketBody {
+  --stub-size: 152px;
+  --seam-x: calc(100% - var(--stub-size));
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  width: 100%;
+  min-height: 120px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #dfc3cc;
+  /* Four semicircular cutouts: top & bottom perforation seam + left & right ticket edge notches */
+  -webkit-mask-image:
+    radial-gradient(circle 10px at var(--seam-x) 0%, transparent 10px, #000 10.6px),
+    radial-gradient(circle 10px at var(--seam-x) 100%, transparent 10px, #000 10.6px),
+    radial-gradient(circle 8px at 0% 50%, transparent 8px, #000 8.6px),
+    radial-gradient(circle 8px at 100% 50%, transparent 8px, #000 8.6px);
+  -webkit-mask-composite: destination-in;
+  mask-image:
+    radial-gradient(circle 10px at var(--seam-x) 0%, transparent 10px, #000 10.6px),
+    radial-gradient(circle 10px at var(--seam-x) 100%, transparent 10px, #000 10.6px),
+    radial-gradient(circle 8px at 0% 50%, transparent 8px, #000 8.6px),
+    radial-gradient(circle 8px at 100% 50%, transparent 8px, #000 8.6px);
+  mask-composite: intersect;
+}
+
+.noStub {
+  -webkit-mask-image:
+    radial-gradient(circle 9px at 0% 50%, transparent 9px, #000 9.6px),
+    radial-gradient(circle 9px at 100% 50%, transparent 9px, #000 9.6px);
+  mask-image:
+    radial-gradient(circle 9px at 0% 50%, transparent 9px, #000 9.6px),
+    radial-gradient(circle 9px at 100% 50%, transparent 9px, #000 9.6px);
+}
+
+.sizeSm {
+  --stub-size: 120px;
+}
+
+.sizeMd {
+  --stub-size: 152px;
+}
+
+.sizeLg {
+  --stub-size: 184px;
+}
+
+.surfaceIvory {
+  background-color: #faf3e8;
+}
+
+.surfaceWhite {
+  background-color: #fffdf9;
+}
+
+.innerFrame {
+  position: absolute;
+  inset: 7px;
+  border-radius: 9px;
+  border: 1px solid rgba(159, 42, 75, 0.14);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.contentCol {
+  flex: 1 1 0%;
+  min-width: 0;
+  padding: 1.35rem 1.45rem 1.35rem 1.65rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.stubCol {
+  position: relative;
+  width: var(--stub-size);
+  flex-shrink: 0;
+  padding: 1rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  overflow: hidden;
+}
+
+.stubPink {
+  background-color: #f8dce5;
+}
+
+.stubSage {
+  background-color: #dcebe4;
+}
+
+.stubCream {
+  background-color: #f1e3d3;
+}
+
+.stubRose {
+  background-color: #fae6eb;
+}
+
+.stubParchment {
+  background-color: #efe2d2;
+}
+
+.perforation {
+  position: absolute;
+  top: 13px;
+  bottom: 13px;
+  left: 0;
+  width: 0;
+  border-left: 2px dashed rgba(159, 42, 75, 0.32);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.illustrationSlot {
+  width: 100%;
+  flex: 1;
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem;
+}
+
+.illustrationImg {
+  max-width: 100%;
+  max-height: 118px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  border-radius: 10px;
+  transition: transform 0.24s ease;
+}
+
+.interactive:hover .illustrationImg {
+  transform: scale(1.04) rotate(-1.5deg);
+}
+
+.stubFooter {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.stubLabel {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7d1e3a;
+  text-align: center;
+}
+
+.barcode {
+  width: 72%;
+  height: 10px;
+  opacity: 0.42;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #7d1e3a 0 2px,
+    transparent 2px 4px,
+    #7d1e3a 4px 7px,
+    transparent 7px 9px,
+    #7d1e3a 9px 10px,
+    transparent 10px 13px
+  );
+}
+
+/* Mobile adaptation: compact right stub or stack gracefully on very narrow phones */
+@media (max-width: 639px) {
+  .sizeLg {
+    --stub-size: 132px;
+  }
+
+  .sizeMd {
+    --stub-size: 116px;
+  }
+
+  .sizeSm {
+    --stub-size: 100px;
+  }
+
+  .contentCol {
+    padding: 1.05rem 0.95rem 1.05rem 1.2rem;
+  }
+
+  .stubCol {
+    padding: 0.75rem 0.6rem;
+  }
+
+  .illustrationImg {
+    max-height: 86px;
+  }
+}
+
+@media (max-width: 479px) {
+  .ticketBody {
+    flex-direction: column;
+    -webkit-mask-image:
+      radial-gradient(circle 9px at 0% 50%, transparent 9px, #000 9.6px),
+      radial-gradient(circle 9px at 100% 50%, transparent 9px, #000 9.6px);
+    mask-image:
+      radial-gradient(circle 9px at 0% 50%, transparent 9px, #000 9.6px),
+      radial-gradient(circle 9px at 100% 50%, transparent 9px, #000 9.6px);
+  }
+
+  .contentCol {
+    padding: 1.1rem 1.15rem;
+  }
+
+  .stubCol {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 0.75rem 1.15rem;
+  }
+
+  .perforation {
+    top: 0;
+    bottom: auto;
+    left: 14px;
+    right: 14px;
+    width: auto;
+    height: 0;
+    border-left: none;
+    border-top: 2px dashed rgba(159, 42, 75, 0.32);
+  }
+
+  .illustrationSlot {
+    min-height: 54px;
+    flex: 0 0 auto;
+    width: 72px;
+  }
+
+  .illustrationImg {
+    max-height: 60px;
+  }
+
+  .stubFooter {
+    align-items: flex-end;
+    width: auto;
+    flex: 1;
+  }
+
+  .barcode {
+    width: 96px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticketShadow,
+  .illustrationImg {
+    transition: none;
+  }
+
+  .interactive:hover .illustrationImg {
+    transform: none;
+  }
+}

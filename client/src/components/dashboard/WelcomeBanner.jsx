@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { PlusCircle, Ticket, Sparkles } from 'lucide-react';
 import { motion } from 'motion/react';
-import welcomeSantaImg from '../../assets/illustrations/welcome-santa.jpg';
+import welcomeSantaImg from '../../assets/illustrations/welcome-santa.webp';
 import { Button } from '../common';
 import styles from './WelcomeBanner.module.css';
 

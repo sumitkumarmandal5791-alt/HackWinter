@@ -32,6 +32,17 @@ describe('config/env', () => {
     const docClient = createDynamoDocumentClient(cfg);
     assert.equal(typeof docClient.send, 'function');
   });
+
+  it('supports single and comma-separated ALLOWED_ORIGIN values', () => {
+    const single = getConfig({ AWS_REGION: 'ap-southeast-2', ALLOWED_ORIGIN: 'http://localhost:5173' });
+    assert.equal(single.allowedOrigin, 'http://localhost:5173');
+
+    const multi = getConfig({
+      AWS_REGION: 'ap-southeast-2',
+      ALLOWED_ORIGIN: 'https://secret-santa.example.com, http://localhost:5173 ',
+    });
+    assert.deepEqual(multi.allowedOrigin, ['https://secret-santa.example.com', 'http://localhost:5173']);
+  });
 });
 
 describe('infra/template.yaml security invariants', () => {

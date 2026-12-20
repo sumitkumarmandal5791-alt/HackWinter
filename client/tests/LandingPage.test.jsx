@@ -2,6 +2,8 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import LandingPage from '../src/pages/LandingPage';
+import HowItWorksPage from '../src/pages/HowItWorksPage';
+import PublicLayout from '../src/layouts/PublicLayout';
 
 let mockUser = null;
 
@@ -117,6 +119,32 @@ describe('LandingPage — Editorial Hero, Showcase & Gift Guides, Welcome & Wish
 
     const authWishlistCta = screen.getByRole('link', { name: /come make the wishlist/i });
     expect(authWishlistCta).toHaveAttribute('href', '/events?view=wishlists');
+
+    unmount();
+  });
+
+  it('routes How It Works in PublicLayout to /how-it-works and renders the aligned winter street + rules page', () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <PublicLayout>
+          <HowItWorksPage />
+        </PublicLayout>
+      </MemoryRouter>
+    );
+
+    const navHowItWorks = screen.getAllByRole('link', { name: 'How It Works' });
+    expect(navHowItWorks.length).toBeGreaterThanOrEqual(1);
+    navHowItWorks.forEach((link) => {
+      expect(link).toHaveAttribute('href', '/how-it-works');
+    });
+
+    expect(screen.getByRole('heading', { name: 'How It Works' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: /snowy christmas street illuminated by warm shopfronts/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: /how to run secret santa without a single sulk/i })
+    ).toBeInTheDocument();
 
     unmount();
   });

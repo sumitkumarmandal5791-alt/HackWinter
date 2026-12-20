@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { motion } from 'motion/react';
-import cardCreateImg from '../../assets/illustrations/card-create.jpg';
-import cardJoinImg from '../../assets/illustrations/card-join.jpg';
-import cardWishlistImg from '../../assets/illustrations/card-wishlist.jpg';
-import { cardInteractiveMotion } from '../../animations/motion/variants';
+import cardCreateImg from '../../assets/illustrations/card-create.webp';
+import cardJoinImg from '../../assets/illustrations/card-join.webp';
+import cardWishlistImg from '../../assets/illustrations/card-wishlist.webp';
+import { TicketCard } from '../common';
 import styles from './FeatureCards.module.css';
 
 const FEATURES = [
@@ -15,7 +14,8 @@ const FEATURES = [
     to: '/events/new',
     image: cardCreateImg,
     imageAlt: 'Santa riding a scooter carrying gifts',
-    toneClass: styles.tonePink,
+    stubTone: 'pink',
+    stubLabel: 'CREATE',
   },
   {
     key: 'join',
@@ -24,7 +24,8 @@ const FEATURES = [
     to: '/join',
     image: cardJoinImg,
     imageAlt: 'Reindeer and snowman holding a gift envelope',
-    toneClass: styles.toneSage,
+    stubTone: 'sage',
+    stubLabel: 'JOIN',
   },
   {
     key: 'wishlist',
@@ -33,32 +34,33 @@ const FEATURES = [
     to: '/events?view=wishlists',
     image: cardWishlistImg,
     imageAlt: 'Christmas snow globe ornament',
-    toneClass: styles.toneCream,
+    stubTone: 'cream',
+    stubLabel: 'WISHES',
   },
 ];
 
 export default function FeatureCards() {
   return (
     <section aria-label="Quick actions" className={styles.grid}>
-      {FEATURES.map(({ key, title, description, to, image, imageAlt, toneClass }) => (
-        <motion.div
-          key={key}
-          className={styles.cardWrap}
-          {...cardInteractiveMotion}
-        >
-          <Link to={to} className={`${styles.card} ${toneClass}`}>
-            <div className={styles.thumbBox}>
-              <img src={image} alt={imageAlt} className={styles.thumb} loading="lazy" />
+      {FEATURES.map(({ key, title, description, to, image, imageAlt, stubTone, stubLabel }) => (
+        <Link key={key} to={to} className={styles.cardLink}>
+          <TicketCard
+            interactive
+            illustration={image}
+            illustrationAlt={imageAlt}
+            stubTone={stubTone}
+            stubLabel={stubLabel}
+            stubSize="sm"
+            stubBarcode={false}
+            className={styles.ticketFill}
+          >
+            <div className={styles.titleRow}>
+              <h3 className={styles.title}>{title}</h3>
+              <ArrowRight size={15} className={styles.arrow} aria-hidden="true" />
             </div>
-            <div className={styles.body}>
-              <div className={styles.titleRow}>
-                <h3 className={styles.title}>{title}</h3>
-                <ArrowRight size={16} className={styles.arrow} aria-hidden="true" />
-              </div>
-              <p className={styles.description}>{description}</p>
-            </div>
-          </Link>
-        </motion.div>
+            <p className={styles.description}>{description}</p>
+          </TicketCard>
+        </Link>
       ))}
     </section>
   );

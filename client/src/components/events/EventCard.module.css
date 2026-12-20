@@ -8,24 +8,30 @@
   text-decoration: none;
 }
 
+.shellContent {
+  justify-content: space-between;
+}
+
 .topRow {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.45rem;
 }
 
 .title {
-  font-size: 1.05rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.06rem;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .description {
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   color: var(--text-secondary);
-  margin-bottom: 0.85rem;
+  margin: 0 0 0.75rem;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -36,11 +42,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1.15rem;
+  gap: 0.65rem 1rem;
   font-size: 0.82rem;
   color: var(--text-secondary);
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.65rem;
+  border-top: 1px dashed rgba(159, 42, 75, 0.18);
 }
 
 .metaItem {
@@ -51,22 +57,16 @@
 
 .mono {
   font-family: var(--font-mono);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-primary);
-}
-
-.cardShell {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.75rem;
 }
 
 .actionFooter {
   display: flex;
   justify-content: flex-end;
-  padding-top: 0.65rem;
-  border-top: 1px dashed var(--border-subtle);
+  padding-top: 0.55rem;
+  margin-top: 0.25rem;
+  border-top: 1px dashed rgba(159, 42, 75, 0.18);
 }
 
 .deleteBtn {
@@ -78,7 +78,7 @@
   border-radius: var(--radius-pill);
   border: 1px solid rgba(180, 35, 24, 0.25);
   background-color: rgba(180, 35, 24, 0.06);
-  color: #B42318;
+  color: #b42318;
   font-size: 0.76rem;
   font-weight: 700;
   cursor: pointer;
@@ -86,7 +86,190 @@
 }
 
 .deleteBtn:hover {
-  background-color: #B42318;
-  border-color: #B42318;
-  color: #FFFFFF;
+  background-color: #b42318;
+  border-color: #b42318;
+  color: #ffffff;
+}
+
+/* Vintage Christmas Voucher Ticket (exclusive to /events & /events?view=wishlists) */
+.vintageShadow {
+  position: relative;
+  width: 100%;
+  filter: drop-shadow(0 8px 18px rgba(58, 36, 20, 0.14));
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.vintageShadow:hover {
+  transform: translateY(-3px);
+  filter: drop-shadow(0 14px 26px rgba(58, 36, 20, 0.2));
+}
+
+.vintageBody {
+  --stub-w: 72px;
+  --seam-x: calc(100% - var(--stub-w));
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  min-height: 176px;
+  background-color: #e9d3bb;
+  color: #5b1812;
+  overflow: hidden;
+  /* Scalloped concave quarter-circle corners + top & bottom semicircular tear-line notches */
+  -webkit-mask-image:
+    radial-gradient(circle 10px at 0% 0%, transparent 10px, #000 10.6px),
+    radial-gradient(circle 10px at 100% 0%, transparent 10px, #000 10.6px),
+    radial-gradient(circle 10px at 0% 100%, transparent 10px, #000 10.6px),
+    radial-gradient(circle 10px at 100% 100%, transparent 10px, #000 10.6px),
+    radial-gradient(circle 13px at var(--seam-x) 0%, transparent 13px, #000 13.6px),
+    radial-gradient(circle 13px at var(--seam-x) 100%, transparent 13px, #000 13.6px);
+  -webkit-mask-composite: destination-in;
+  mask-image:
+    radial-gradient(circle 10px at 0% 0%, transparent 10px, #000 10.6px),
+    radial-gradient(circle 10px at 100% 0%, transparent 10px, #000 10.6px),
+    radial-gradient(circle 10px at 0% 100%, transparent 10px, #000 10.6px),
+    radial-gradient(circle 10px at 100% 100%, transparent 10px, #000 10.6px),
+    radial-gradient(circle 13px at var(--seam-x) 0%, transparent 13px, #000 13.6px),
+    radial-gradient(circle 13px at var(--seam-x) 100%, transparent 13px, #000 13.6px);
+  mask-composite: intersect;
+}
+
+.vintageLeft {
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 0;
+  padding: 1.15rem 0.9rem 1.1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.vintageLeft .title {
+  color: #6b1a13;
+}
+
+.vintageLeft .description,
+.vintageLeft .metaRow {
+  color: #5b4539;
+  border-top-color: rgba(107, 26, 19, 0.16);
+}
+
+.vintageLeft .mono {
+  color: #421912;
+}
+
+.vintageHollyWatermark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-48%, -50%) rotate(-8deg);
+  width: 112px;
+  height: auto;
+  opacity: 0.14;
+  filter: grayscale(100%) contrast(1.05);
+  pointer-events: none;
+  user-select: none;
+}
+
+.vintageContent {
+  position: relative;
+  z-index: 1;
+}
+
+.vintageActionFooter {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 0.55rem;
+  margin-top: 0.25rem;
+}
+
+.vintageOrnamentBox {
+  width: 126px;
+  flex-shrink: 0;
+  margin: 0.85rem 0.75rem 0.85rem 0;
+  background-color: #c9a78b;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.vintageOrnamentImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vintageStub {
+  position: relative;
+  width: var(--stub-w);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.15rem 0.65rem;
+}
+
+.vintagePerforation {
+  position: absolute;
+  top: 15px;
+  bottom: 15px;
+  left: 0;
+  width: 0;
+  border-left: 2px dashed rgba(63, 42, 33, 0.65);
+}
+
+/* Horizontal stripes stacked vertically along the stub, matching the barcode on the right stub */
+.vintageBarcode {
+  display: block;
+  width: 40px;
+  height: 100%;
+  min-height: 112px;
+  opacity: 0.78;
+  background-image: repeating-linear-gradient(
+    180deg,
+    #6e5847 0 3px,
+    transparent 3px 5px,
+    #6e5847 5px 6px,
+    transparent 6px 9px,
+    #6e5847 9px 13px,
+    transparent 13px 15px,
+    #6e5847 15px 17px,
+    transparent 17px 21px,
+    #6e5847 21px 22px,
+    transparent 22px 24px
+  );
+}
+
+@media (max-width: 575px) {
+  .vintageBody {
+    --stub-w: 52px;
+    min-height: 150px;
+  }
+
+  .vintageLeft {
+    padding: 1rem 0.65rem 0.95rem 1rem;
+  }
+
+  .vintageOrnamentBox {
+    width: 92px;
+    margin: 0.7rem 0.5rem 0.7rem 0;
+  }
+
+  .vintageBarcode {
+    width: 28px;
+    min-height: 92px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vintageShadow {
+    transition: none;
+  }
+
+  .vintageShadow:hover {
+    transform: none;
+  }
 }

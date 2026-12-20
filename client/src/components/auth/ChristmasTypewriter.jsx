@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { TreePine } from 'lucide-react';
-import typewriterImg from '../../assets/auth/burgundy-typewriter.png';
+import typewriterImg from '../../assets/auth/burgundy-typewriter.webp';
 import { gsap, prefersReducedMotion, runScopedGsap } from '../../animations/gsap/scrollHelpers';
 import styles from './ChristmasTypewriter.module.css';
 

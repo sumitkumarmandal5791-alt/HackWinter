@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeftRight, ArrowRight, Ban, ShieldCheck, Trash2 } from 'lucide-react';
-import { Alert, Badge, Button, Card, CardDescription, CardHeader, CardTitle, EmptyState, Input } from './common';
+import { Alert, Badge, Button, CardDescription, CardHeader, CardTitle, EmptyState, Input, TicketCard } from './common';
+import doodleHolly from '../assets/illustrations/doodle-holly.png';
 import styles from './RestrictionManager.module.css';
 
 /**
@@ -150,7 +151,14 @@ export default function RestrictionManager({
   }
 
   return (
-    <Card as="section" aria-labelledby="exclusions-heading">
+    <TicketCard
+      as="section"
+      aria-labelledby="exclusions-heading"
+      illustration={doodleHolly}
+      stubTone="cream"
+      stubLabel="RULES"
+      stubSize="sm"
+    >
       <CardHeader>
         <div>
           <CardTitle id="exclusions-heading">Exclusion Rules</CardTitle>
@@ -280,6 +288,6 @@ export default function RestrictionManager({
           ))}
         </ul>
       )}
-    </Card>
+    </TicketCard>
   );
 }

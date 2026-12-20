@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { MapPin, Settings, User } from 'lucide-react';
+import { ArrowLeft, Gift, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
 import { api } from '../api/apiClient';
 import { pageVariants } from '../animations/motion/variants';
-import { Alert, Badge, Button, Card, Input } from '../components/common';
+import { Alert, Badge } from '../components/common';
+import ornamentArt from '../assets/illustrations/profile-ornament.webp';
 import styles from './ProfilePage.module.css';
 
 export default function ProfilePage() {
@@ -65,67 +67,114 @@ export default function ProfilePage() {
       initial="initial"
       animate="animate"
     >
-      <div className={styles.header}>
-        <div>
-          <span className={styles.eyebrow}>
-            <Settings size={13} aria-hidden="true" />
-            Account Settings
-          </span>
-          <h1 className={styles.heading}>Profile &amp; Preferences</h1>
-          <p className={styles.subheading}>
-            Keep your display name and default shipping city up to date for cross-city gift exchanges.
-          </p>
-        </div>
-        {city.trim() && (
-          <Badge tone="sage">
-            <MapPin size={12} aria-hidden="true" />
-            {city.trim()}
-          </Badge>
-        )}
+      <div className={styles.layout}>
+        <section className={styles.leftColumn} aria-label="User profile settings">
+          <div className={styles.profileCard}>
+            <div className={styles.topRow}>
+              <Link to="/dashboard" className={styles.backLink}>
+                <ArrowLeft size={14} aria-hidden="true" />
+                Back to Dashboard
+              </Link>
+              <span className={styles.sealChip}>
+                <Gift size={13} aria-hidden="true" />
+                Account Settings
+              </span>
+            </div>
+
+            <div className={styles.cardHeader}>
+              <div className={styles.titleRow}>
+                <h1 className={styles.title}>Profile &amp; Preferences</h1>
+                {city.trim() && (
+                  <Badge tone="sage" className={styles.cityBadge}>
+                    <MapPin size={12} aria-hidden="true" />
+                    {city.trim()}
+                  </Badge>
+                )}
+              </div>
+              <p className={styles.subtitle}>
+                Keep your display name and default shipping city up to date for cross-city gift exchanges.
+              </p>
+            </div>
+
+            <form onSubmit={handleSave} className={styles.form}>
+              {error && <Alert tone="error">{error}</Alert>}
+              {saved && <Alert tone="success">{saved}</Alert>}
+
+              <div className={styles.fieldGroup}>
+                <label htmlFor="prof-email" className={styles.fieldLabel}>
+                  Email
+                </label>
+                <input
+                  id="prof-email"
+                  type="email"
+                  disabled
+                  value={email}
+                  className={`${styles.textInput} ${styles.disabledInput}`}
+                />
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label htmlFor="prof-name" className={styles.fieldLabel}>
+                  Display Name *
+                </label>
+                <input
+                  id="prof-name"
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your display name"
+                  className={styles.textInput}
+                />
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label htmlFor="prof-city" className={styles.fieldLabel}>
+                  Default City
+                </label>
+                <input
+                  id="prof-city"
+                  type="text"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="e.g. Pune"
+                  className={styles.textInput}
+                />
+              </div>
+
+              <button type="submit" disabled={saving} className={styles.primaryBtn}>
+                {saving ? 'Saving Profile…' : 'Save Profile'}
+              </button>
+            </form>
+
+            <div className={styles.footerNote}>
+              <ShieldCheck size={14} aria-hidden="true" />
+              <span>Your Secret Santa sees this name and city once names are drawn.</span>
+            </div>
+          </div>
+        </section>
+
+        <aside className={styles.rightColumn} aria-label="Seasonal greeting artwork">
+          <div className={styles.artworkOuterFrame}>
+            <span className={styles.cornerTopLeft} aria-hidden="true" />
+            <span className={styles.cornerTopRight} aria-hidden="true" />
+            <span className={styles.cornerBottomLeft} aria-hidden="true" />
+            <span className={styles.cornerBottomRight} aria-hidden="true" />
+
+            <div className={styles.artworkInnerMat}>
+              <img
+                src={ornamentArt}
+                alt="Merry Christmas & Happy New Year ornament silhouette illustration"
+                className={styles.artworkImage}
+              />
+              <div className={styles.artworkCaption}>
+                <Sparkles size={13} aria-hidden="true" />
+                <span>Secret Santa, Sorted · Season 2027</span>
+              </div>
+            </div>
+          </div>
+        </aside>
       </div>
-
-      <Card className={styles.card}>
-        <div className={styles.cardTop}>
-          <span className={styles.iconCircle} aria-hidden="true">
-            <User size={18} />
-          </span>
-          <div>
-            <h2 className={styles.cardTitle}>Participant Identity</h2>
-            <p className={styles.cardDesc}>
-              Your Secret Santa sees this name and city once names are drawn.
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={handleSave} className={styles.form}>
-          {error && <Alert tone="error">{error}</Alert>}
-          {saved && <Alert tone="success">{saved}</Alert>}
-
-          <Input id="prof-email" label="Email" type="email" disabled value={email} />
-          <Input
-            id="prof-name"
-            label="Display Name *"
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <Input
-            id="prof-city"
-            label="Default City"
-            type="text"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            placeholder="e.g. Pune"
-          />
-
-          <div className={styles.actions}>
-            <Button type="submit" loading={saving}>
-              Save Profile
-            </Button>
-          </div>
-        </form>
-      </Card>
     </motion.div>
   );
 }

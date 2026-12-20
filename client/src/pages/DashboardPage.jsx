@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { Gift } from 'lucide-react';
 import { api } from '../api/apiClient';
 import { useAuth } from '../auth/AuthContext';
-import emptyTreeImg from '../assets/illustrations/empty-tree.jpg';
+import emptyTreeImg from '../assets/illustrations/empty-tree.webp';
 import vanTreeImg from '../assets/illustrations/van-tree.png';
-import { Alert, Button, EmptyState, SkeletonCard } from '../components/common';
+import { Alert, Button, EmptyState, SkeletonCard, TicketCard } from '../components/common';
 import { ChristmasCalendar } from '../components/calendar';
 import {
   DashboardHeader,
@@ -72,30 +72,34 @@ export default function DashboardPage() {
 
         <FeatureCards />
 
-        <GiftIdeasSection />
-
         {loading ? (
           <div className={styles.cardsGrid}>
             <SkeletonCard lines={2} />
             <SkeletonCard lines={2} />
           </div>
         ) : events.length === 0 ? (
-          <EmptyState
+          <TicketCard
             illustration={emptyTreeImg}
-            icon={Gift}
-            title="No Secret Santa events yet"
-            description="Start a new exchange as an organizer or join an existing one with an invitation code."
-            action={
-              <div className={styles.actions}>
-                <Link to="/events/new">
-                  <Button>Create Event</Button>
-                </Link>
-                <Link to="/join">
-                  <Button variant="secondary">Join with Code</Button>
-                </Link>
-              </div>
-            }
-          />
+            stubTone="cream"
+            stubLabel="START HERE"
+            stubSize="md"
+          >
+            <EmptyState
+              icon={Gift}
+              title="No Secret Santa events yet"
+              description="Start a new exchange as an organizer or join an existing one with an invitation code."
+              action={
+                <div className={styles.actions}>
+                  <Link to="/events/new">
+                    <Button>Create Event</Button>
+                  </Link>
+                  <Link to="/join">
+                    <Button variant="secondary">Join with Code</Button>
+                  </Link>
+                </div>
+              }
+            />
+          </TicketCard>
         ) : (
           <>
             {organized.length > 0 && (
@@ -135,6 +139,8 @@ export default function DashboardPage() {
             )}
           </>
         )}
+
+        <GiftIdeasSection />
       </div>
 
       <aside className={styles.rightRail} aria-label="Calendar and upcoming exchanges">

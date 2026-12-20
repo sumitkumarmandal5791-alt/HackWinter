@@ -8,6 +8,7 @@ import AppLayout from './layouts/AppLayout';
 import LandingPage from './pages/LandingPage';
 
 const AuthPage = lazy(() => import('./pages/AuthPage'));
+const HowItWorksPage = lazy(() => import('./pages/HowItWorksPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const EventsPage = lazy(() => import('./pages/EventsPage'));
 const CreateEventPage = lazy(() => import('./pages/CreateEventPage'));
@@ -77,6 +78,16 @@ export default function App() {
                 element={
                   <PublicLayout>
                     <LandingPage />
+                  </PublicLayout>
+                }
+              />
+              <Route
+                path="/how-it-works"
+                element={
+                  <PublicLayout>
+                    <Suspense fallback={<RouteLoader />}>
+                      <HowItWorksPage />
+                    </Suspense>
                   </PublicLayout>
                 }
               />

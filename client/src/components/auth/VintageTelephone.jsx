@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import rotaryDialImg from '../../assets/auth/rotary-dial.png';
+import rotaryDialImg from '../../assets/auth/rotary-dial.webp';
 import receiverImg from '../../assets/auth/telephone-receiver.png';
 import { gsap, prefersReducedMotion, runScopedGsap } from '../../animations/gsap/scrollHelpers';
 import styles from './VintageTelephone.module.css';

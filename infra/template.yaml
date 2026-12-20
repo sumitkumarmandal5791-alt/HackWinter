@@ -15,7 +15,7 @@ Parameters:
   AllowedOrigin:
     Type: String
     Default: http://localhost:5173
-    Description: Frontend origin allowed by API Gateway CORS (set to Amplify URL in prod)
+    Description: Comma-separated frontend origin(s) allowed by API Gateway CORS (set to production URL on deploy)
   AmazonCreatorsClientId:
     Type: String
     Default: ''
@@ -220,7 +220,8 @@ Resources:
     Properties:
       StageName: !Ref Environment
       CorsConfiguration:
-        AllowOrigins:
+        AllowOrigins: !Split
+          - ','
           - !Ref AllowedOrigin
         AllowHeaders:
           - Authorization

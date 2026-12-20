@@ -19,10 +19,10 @@ export default function PublicLayout({ children }) {
           </Link>
 
           <nav aria-label="Public navigation" className={styles.nav}>
-            <a href="/#how-it-works" className={styles.navLink}>
+            <Link to="/how-it-works" className={styles.navLink}>
               How It Works
-            </a>
-            <a href="/#why-sorted" className={styles.navLink}>
+            </Link>
+            <a href="/#secret-santa-showcase" className={styles.navLink}>
               Features
             </a>
             {user ? (
@@ -63,17 +63,17 @@ export default function PublicLayout({ children }) {
 
           <div className={styles.footerLinksCol}>
             <span className={styles.footerColTitle}>Navigation</span>
-            <a href="/#how-it-works">How It Works</a>
-            <a href="/#why-sorted">Why Secret Santa, Sorted?</a>
+            <Link to="/how-it-works">How It Works</Link>
+            <a href="/#secret-santa-showcase">Gift Guides &amp; Showcase</a>
             <Link to="/join">Join an Exchange</Link>
             <Link to="/auth?mode=register">Create Account</Link>
           </div>
 
           <div className={styles.footerLinksCol}>
-            <span className={styles.footerColTitle}>Privacy &amp; Architecture</span>
-            <span>Amazon Cognito JWT Auth</span>
-            <span>Isolated DynamoDB Assignments</span>
-            <span>Controlled Dropout Rematching</span>
+            <span className={styles.footerColTitle}>Privacy &amp; Safety</span>
+            <span>Private Encrypted Sign-In</span>
+            <span>Hidden Secret Matches</span>
+            <span>Graceful Dropout Rematching</span>
           </div>
         </div>
       </footer>

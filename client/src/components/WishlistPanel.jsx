@@ -16,13 +16,14 @@ import {
   Alert,
   Badge,
   Button,
-  Card,
   CardDescription,
   CardHeader,
   CardTitle,
   EmptyState,
   Input,
+  TicketCard,
 } from './common';
+import cardWishlistImg from '../assets/illustrations/card-wishlist.webp';
 import GiftMarketplacePanel from './wishlist/GiftMarketplacePanel';
 import styles from './WishlistPanel.module.css';
 
@@ -197,7 +198,14 @@ export default function WishlistPanel({
   }
 
   return (
-    <Card as="section" aria-labelledby="wishlist-heading">
+    <TicketCard
+      as="section"
+      aria-labelledby="wishlist-heading"
+      illustration={cardWishlistImg}
+      stubTone="cream"
+      stubLabel="WISHLIST"
+      stubSize="md"
+    >
       <CardHeader>
         <div>
           <CardTitle id="wishlist-heading">My Private Wishlist</CardTitle>
@@ -232,7 +240,7 @@ export default function WishlistPanel({
           className={`${styles.tabBtn} ${activeTab === 'explore' ? styles.tabBtnActive : ''}`}
         >
           <Compass size={14} aria-hidden="true" />
-          <span>Explore Gifts</span>
+          <span>Add Amazon Link</span>
         </button>
       </div>
 
@@ -310,12 +318,12 @@ export default function WishlistPanel({
             <EmptyState
               icon={Gift}
               title="Your wishlist is empty"
-              description="Add manual gift ideas above or switch to Explore Gifts to browse Amazon items."
+              description="Add gift ideas above or paste an Amazon product link directly."
               action={
                 !disabled ? (
                   <Button variant="secondary" onClick={() => setActiveTab('explore')}>
                     <Compass size={15} aria-hidden="true" />
-                    Explore Gifts
+                    Add Amazon Link
                   </Button>
                 ) : undefined
               }
@@ -453,6 +461,6 @@ export default function WishlistPanel({
           )}
         </>
       )}
-    </Card>
+    </TicketCard>
   );
 }

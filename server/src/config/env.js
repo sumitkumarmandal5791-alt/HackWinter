@@ -31,13 +31,19 @@ function getConfig(env = process.env) {
     endpoint: env.AMAZON_CREATORS_ENDPOINT || 'https://creatorsapi.amazon/catalog/v1/searchItems',
   };
 
+  const rawOrigins = (env.ALLOWED_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  const allowedOrigin = rawOrigins.length <= 1 ? rawOrigins[0] || 'http://localhost:5173' : rawOrigins;
+
   return {
     nodeEnv: env.NODE_ENV || 'development',
     appEnv,
     port: Number(env.PORT || 4000),
     awsRegion: region,
     dynamoDbEndpoint: env.DYNAMODB_ENDPOINT || null,
-    allowedOrigin: env.ALLOWED_ORIGIN || 'http://localhost:5173',
+    allowedOrigin,
     cognito: {
       userPoolId: env.COGNITO_USER_POOL_ID || null,
       clientId: env.COGNITO_CLIENT_ID || null,

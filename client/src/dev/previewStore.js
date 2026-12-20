@@ -402,18 +402,6 @@ export const previewApi = {
     return { action: 'LEFT_OPEN_EVENT', strategy: 'PRE_DRAW_DROP', newEventStatus: 'OPEN' };
   },
 
-  async searchProducts() {
-    return {
-      configured: false,
-      available: false,
-      reason: 'AMAZON_CREATORS_NOT_CONFIGURED',
-      message:
-        'Amazon Creators API is unavailable in local dev preview. Paste an Amazon product link below to add a gift manually.',
-      products: [],
-      fallbackEnabled: true,
-    };
-  },
-
   async addWishlistItem(eventId, rawItem) {
     const state = loadState();
     const list = state.participants[eventId] || [];

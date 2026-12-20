@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Calendar, Wallet } from 'lucide-react';
 import { api } from '../api/apiClient';
-import { Alert, Badge, Button, Card, Input } from '../components/common';
+import { Alert, Badge, Button, Input, TicketCard } from '../components/common';
+import cardJoinImg from '../assets/illustrations/card-join.webp';
+import doodleHolly from '../assets/illustrations/doodle-holly.png';
 import { formatCurrency, formatDateTime, statusBadgeTone } from '../utils/formatters';
 import styles from './JoinPage.module.css';
 
@@ -89,7 +91,13 @@ export default function JoinPage() {
         </p>
       </div>
 
-      <Card>
+      <TicketCard
+        illustration={doodleHolly}
+        stubTone="cream"
+        stubLabel="LOOKUP"
+        stubSize="sm"
+        stubBarcode={false}
+      >
         <form onSubmit={handleLookup} className={styles.lookupForm}>
           <Input
             id="invite-lookup-code"
@@ -105,12 +113,18 @@ export default function JoinPage() {
             </Button>
           </div>
         </form>
-      </Card>
+      </TicketCard>
 
       {error && <Alert tone="error">{error}</Alert>}
 
       {inviteInfo && (
-        <Card>
+        <TicketCard
+          illustration={cardJoinImg}
+          illustrationAlt="Reindeer and snowman holding a Secret Santa invitation"
+          stubTone="sage"
+          stubLabel="INVITE"
+          stubSize="lg"
+        >
           <div className={styles.previewHeader}>
             <div>
               <h2 className={styles.eventName}>{inviteInfo.event.name}</h2>
@@ -182,7 +196,7 @@ export default function JoinPage() {
               </Button>
             </form>
           )}
-        </Card>
+        </TicketCard>
       )}
     </div>
   );
