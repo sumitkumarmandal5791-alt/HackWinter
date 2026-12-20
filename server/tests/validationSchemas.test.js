@@ -57,3 +57,25 @@ describe('Profile validation schemas', () => {
     );
   });
 });
+
+describe('Event date validation', () => {
+  it('rejects an exchange date before registration deadline', () => {
+    const result = createEventSchema.safeParse({
+      name: 'Secret Santa',
+      budget: 500,
+      registrationDeadline: '2026-12-25',
+      exchangeDate: '2026-12-20',
+    });
+    assert.equal(result.success, false);
+  });
+
+  it('accepts an exchange date after registration deadline', () => {
+    const result = createEventSchema.safeParse({
+      name: 'Secret Santa',
+      budget: 500,
+      registrationDeadline: '2026-12-20',
+      exchangeDate: '2026-12-25',
+    });
+    assert.equal(result.success, true);
+  });
+});
