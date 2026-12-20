@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Gift,
@@ -13,7 +13,9 @@ import {
   X,
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { api } from '../api/apiClient';
 import { useAuth } from '../auth/AuthContext';
+import { useToast } from '../context/ToastContext';
 import sidebarTreeImg from '../assets/illustrations/sidebar-tree.png';
 import { Alert, Avatar } from '../components/common';
 import styles from './AppLayout.module.css';
@@ -107,7 +109,69 @@ function SidebarContent({ user, logout, onNavigate }) {
 
 export default function AppLayout({ children }) {
   const { user, logout, isConfigured } = useAuth();
+  const { showToast } = useToast();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const eventStatesRef = useRef(null);
+
+  useEffect(() => {
+    if (!user || typeof api?.listEvents !== 'function') return undefined;
+    let active = true;
+    let syncing = false;
+
+    async function checkLiveDrawUpdates(announce) {
+      if (syncing || !active) return;
+      syncing = true;
+      try {
+        const res = await api.listEvents();
+        if (!active) return;
+        const list = res?.events || [];
+        if (announce && eventStatesRef.current) {
+          for (const ev of list) {
+            const prev = eventStatesRef.current.get(ev.eventId);
+            if (prev && prev.status === 'OPEN' && ev.status === 'DRAWN') {
+              showToast(`Secret Santa draw revealed for "${ev.name}"! Open the event to see your match.`);
+            } else if (
+              prev &&
+              ev.lastRematchedAt &&
+              ev.lastRematchedAt !== prev.lastRematchedAt
+            ) {
+              showToast(`"${ev.name}" assignments updated after a withdrawal!`, 'info');
+            }
+          }
+        }
+        eventStatesRef.current = new Map(
+          list.map((ev) => [
+            ev.eventId,
+            { status: ev.status, lastRematchedAt: ev.lastRematchedAt || null },
+          ])
+        );
+      } catch {
+        // Silent background check; per-page views handle explicit error states
+      } finally {
+        syncing = false;
+      }
+    }
+
+    checkLiveDrawUpdates(false);
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        checkLiveDrawUpdates(true);
+      }
+    }, 5000);
+    const onVisible = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        checkLiveDrawUpdates(true);
+      }
+    };
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [user, showToast]);
 
   return (
     <div className={styles.shell}>

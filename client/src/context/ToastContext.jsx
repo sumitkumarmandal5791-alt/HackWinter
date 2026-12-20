@@ -16,10 +16,13 @@ export function ToastProvider({ children }) {
   const showToast = useCallback(
     (message, tone = 'success') => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
+      setToasts((prev) => {
+        if (prev.some((t) => t.message === message)) return prev;
+        return [...prev.slice(-3), { id, message, tone }];
+      });
       setTimeout(() => {
         dismissToast(id);
-      }, 3200);
+      }, 3600);
     },
     [dismissToast]
   );

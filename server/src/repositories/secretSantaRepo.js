@@ -34,7 +34,7 @@ function createSecretSantaRepo(docClient, tables) {
     return res.Item || null;
   }
 
-  async function upsertUserProfile({ userId, email, name, city }) {
+  async function upsertUserProfile({ userId, email, name, city, address }) {
     const now = new Date().toISOString();
     const existing = await getUserById(userId);
     const item = {
@@ -42,6 +42,7 @@ function createSecretSantaRepo(docClient, tables) {
       email: email || existing?.email || null,
       name,
       ...(city ? { city } : existing?.city ? { city: existing.city } : {}),
+      ...(address ? { address } : existing?.address ? { address: existing.address } : {}),
       createdAt: existing?.createdAt || now,
       updatedAt: now,
     };
@@ -117,12 +118,14 @@ function createSecretSantaRepo(docClient, tables) {
       const displayName =
         input.organizerDisplayName || profile?.name || organizer.name || organizer.email || 'Organizer';
       const city = input.organizerCity || profile?.city;
+      const address = input.organizerAddress || profile?.address;
 
       organizerParticipant = {
         eventId,
         userId: organizer.userId,
         displayName,
         ...(city ? { city } : {}),
+        ...(address ? { address } : {}),
         status: 'ACTIVE',
         wishlist: [],
         joinedAt: now,
@@ -156,15 +159,17 @@ function createSecretSantaRepo(docClient, tables) {
     return res.Item || null;
   }
 
-  async function joinEvent({ event, user, displayName, city }) {
+  async function joinEvent({ event, user, displayName, city, address }) {
     const now = new Date().toISOString();
     const profile = await getUserById(user.userId);
+    const resolvedAddress = address || profile?.address;
 
     const participantItem = {
       eventId: event.eventId,
       userId: user.userId,
       displayName: displayName || profile?.name || user.name || user.email || 'Participant',
       ...(city || profile?.city ? { city: city || profile.city } : {}),
+      ...(resolvedAddress ? { address: resolvedAddress } : {}),
       status: 'ACTIVE',
       wishlist: [],
       joinedAt: now,

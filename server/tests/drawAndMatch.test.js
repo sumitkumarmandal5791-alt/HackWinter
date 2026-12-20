@@ -210,6 +210,18 @@ describe('Milestone 5: Wishlists, DrawFunction & MyMatchFunction privacy', () =>
     assert.equal(outMatch.status, 403);
 
     // Query parameter userId spoofing is ignored (always uses Cognito sub)
+    // Also verify updating recipient profile shipping address reflects on /my-match while remaining hidden on /participants
+    await invokeCore('/me', {
+      method: 'PUT',
+      user: charlie,
+      body: { name: 'Charlie', city: 'Pune', address: '101 Pine Road, Pune 411001' },
+    });
+    const participantListCheck = await invokeCore(`/events/${event.eventId}/participants`, {
+      user: organizer,
+    });
+    assert.equal(participantListCheck.status, 200);
+    assert.equal(participantListCheck.data.participants[0].address, undefined);
+
     const aliceSpoof = await invokeMatch(
       `/events/${event.eventId}/my-match?userId=${bob.userId}`,
       { user: alice }
@@ -217,6 +229,7 @@ describe('Milestone 5: Wishlists, DrawFunction & MyMatchFunction privacy', () =>
     assert.equal(aliceSpoof.status, 200);
     // With Alice->Bob forbidden in {Alice, Bob, Charlie}, Alice MUST get Charlie!
     assert.equal(aliceSpoof.data.recipient.userId, charlie.userId);
+    assert.equal(aliceSpoof.data.recipient.address, '101 Pine Road, Pune 411001');
     assert.equal(aliceSpoof.data.recipient.wishlist[0].title, 'Desk Lamp');
 
     // Verify all 3 participants' private matches form a valid Secret Santa cycle

@@ -447,19 +447,34 @@ export default function EventDashboardPage() {
                 <Users size={15} aria-hidden="true" />
                 {activeCount} active participant{activeCount === 1 ? '' : 's'}
               </span>
-              {event.registrationDeadline && (
-                <span className={styles.metaItem}>
-                  <Calendar size={15} aria-hidden="true" />
-                  Closes {formatDateTime(event.registrationDeadline)}
-                </span>
-              )}
-              {event.exchangeDate && (
-                <span className={styles.metaItem}>
-                  <Calendar size={15} aria-hidden="true" />
-                  Exchange {formatDateTime(event.exchangeDate)}
-                </span>
-              )}
             </div>
+
+            {(event.registrationDeadline || event.exchangeDate) && (
+              <div className={styles.dateScheduleRow}>
+                {event.registrationDeadline && (
+                  <div className={`${styles.dateChip} ${styles.dateChipDeadline}`}>
+                    <Calendar size={14} className={styles.dateChipIcon} aria-hidden="true" />
+                    <div className={styles.dateChipText}>
+                      <span className={styles.dateChipLabel}>Registration Closes</span>
+                      <span className={styles.dateChipValue}>
+                        {formatDateTime(event.registrationDeadline)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {event.exchangeDate && (
+                  <div className={`${styles.dateChip} ${styles.dateChipReveal}`}>
+                    <Clock size={14} className={styles.dateChipIcon} aria-hidden="true" />
+                    <div className={styles.dateChipText}>
+                      <span className={styles.dateChipLabel}>Reveal &amp; Exchange</span>
+                      <span className={styles.dateChipValue}>
+                        {formatDateTime(event.exchangeDate)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {isOrganizer && (

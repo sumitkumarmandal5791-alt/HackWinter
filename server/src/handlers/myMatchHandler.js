@@ -69,13 +69,24 @@ function createMyMatchApp(deps = {}) {
         throw new AppError(404, 'ASSIGNMENT_NOT_FOUND', 'No assignment found for your account.');
       }
 
-      const recipientRes = await docClient.send(
-        new GetCommand({
-          TableName: config.tables.participants,
-          Key: { eventId, userId: assignment.receiverId },
-        })
-      );
+      const [recipientRes, recipientProfileRes] = await Promise.all([
+        docClient.send(
+          new GetCommand({
+            TableName: config.tables.participants,
+            Key: { eventId, userId: assignment.receiverId },
+          })
+        ),
+        config.tables.users
+          ? docClient.send(
+              new GetCommand({
+                TableName: config.tables.users,
+                Key: { userId: assignment.receiverId },
+              })
+            )
+          : Promise.resolve({ Item: null }),
+      ]);
       const recipient = recipientRes.Item;
+      const recipientProfile = recipientProfileRes?.Item || null;
       if (!recipient) {
         throw new AppError(404, 'RECIPIENT_NOT_FOUND', 'Assigned recipient record not found.');
       }
@@ -92,7 +103,8 @@ function createMyMatchApp(deps = {}) {
         recipient: {
           userId: recipient.userId,
           displayName: recipient.displayName,
-          city: recipient.city || null,
+          city: recipient.city || recipientProfile?.city || null,
+          address: recipient.address || recipientProfile?.address || null,
           wishlist: recipient.wishlist || [],
         },
       });

@@ -3,12 +3,10 @@ import { motion } from 'motion/react';
 import {
   Calendar,
   Check,
-  ChevronDown,
-  ChevronUp,
+  Copy,
   ExternalLink,
   EyeOff,
   Gift,
-  Lightbulb,
   MapPin,
   Sparkles,
   Truck,
@@ -20,13 +18,15 @@ import cardCreateImg from '../assets/illustrations/card-create.webp';
 import { formatCurrency, formatShortDate } from '../utils/formatters';
 import styles from './RevealCard.module.css';
 
-const GENERAL_GIFT_IDEAS = [
-  { category: 'Books & Stationery', idea: 'Hardcover novel or dotted notebook + pen', maxBudget: 500 },
-  { category: 'Coffee & Desk', idea: 'Artisan coffee beans or insulated desk mug', maxBudget: 600 },
-  { category: 'Cozy Essentials', idea: 'Scented soy candle or knit winter socks', maxBudget: 450 },
-  { category: 'Tech & Gadgets', idea: 'Braided cable organizer or wireless charger', maxBudget: 800 },
-  { category: 'Digital E-Gifts', idea: 'Bookstore or streaming gift voucher (instant cross-city)', maxBudget: 300 },
-];
+const REVEAL_FLAKES = Array.from({ length: 20 }, (_, i) => ({
+  id: i,
+  left: `${(i * 5 + (i % 3) * 2) % 96 + 2}%`,
+  size: `${5 + (i % 4) * 2}px`,
+  delay: `${(i % 6) * 0.14}s`,
+  duration: `${1.9 + (i % 5) * 0.35}s`,
+  drift: `${(i % 2 === 0 ? 1 : -1) * (10 + (i % 4) * 6)}px`,
+  tone: i % 3 === 0 ? 'gold' : i % 3 === 1 ? 'white' : 'rose',
+}));
 
 /**
  * Interactive gift-opening reveal experience.
@@ -36,10 +36,20 @@ export default function RevealCard({ matchData, loading, error, onRetry, onRevea
   const { showToast } = useToast();
   const [revealed, setRevealed] = useState(false);
   const [checkedItems, setCheckedItems] = useState({});
-  const [showIdeas, setShowIdeas] = useState(false);
+  const [snowBurstKey, setSnowBurstKey] = useState(0);
+  const [showSnowBurst, setShowSnowBurst] = useState(false);
+  const [copiedAddress, setCopiedAddress] = useState(false);
+
+  useEffect(() => {
+    if (!showSnowBurst) return undefined;
+    const timer = setTimeout(() => setShowSnowBurst(false), 3200);
+    return () => clearTimeout(timer);
+  }, [showSnowBurst, snowBurstKey]);
 
   function handleOpenReveal() {
     setRevealed(true);
+    setSnowBurstKey((k) => k + 1);
+    setShowSnowBurst(true);
     onReveal?.(matchData?.recipient);
     if (matchData?.recipient?.displayName) {
       showToast(`Secret Santa match revealed: ${matchData.recipient.displayName}!`);
@@ -106,9 +116,21 @@ export default function RevealCard({ matchData, loading, error, onRetry, onRevea
   const { event, recipient } = matchData;
   const wishlist = recipient.wishlist || [];
   const exchangeDate = formatShortDate(event.exchangeDate);
-  const matchingIdeas = GENERAL_GIFT_IDEAS.filter(
-    (g) => !event.budget || g.maxBudget <= Number(event.budget) * 1.25
-  );
+  const fullDeliveryAddress = [recipient.address, recipient.city]
+    .filter(Boolean)
+    .join(recipient.address && recipient.city && !recipient.address.toLowerCase().includes(recipient.city.toLowerCase()) ? ', ' : '');
+
+  async function handleCopyAddress() {
+    if (!fullDeliveryAddress) return;
+    try {
+      await navigator.clipboard?.writeText(fullDeliveryAddress);
+      setCopiedAddress(true);
+      showToast('Delivery address copied to clipboard.');
+      setTimeout(() => setCopiedAddress(false), 2000);
+    } catch {
+      // ignore clipboard failures
+    }
+  }
 
   return (
     <TicketCard
@@ -121,6 +143,30 @@ export default function RevealCard({ matchData, loading, error, onRetry, onRevea
       className={styles.revealTicket}
     >
       <div className={styles.revealCard}>
+        {showSnowBurst && (
+          <div key={snowBurstKey} className={styles.snowBurstLayer} aria-hidden="true">
+            {REVEAL_FLAKES.map((flake) => (
+              <span
+                key={flake.id}
+                className={`${styles.snowFlake} ${
+                  flake.tone === 'gold'
+                    ? styles.flakeGold
+                    : flake.tone === 'rose'
+                      ? styles.flakeRose
+                      : styles.flakeWhite
+                }`}
+                style={{
+                  left: flake.left,
+                  width: flake.size,
+                  height: flake.size,
+                  animationDelay: flake.delay,
+                  animationDuration: flake.duration,
+                  '--drift': flake.drift,
+                }}
+              />
+            ))}
+          </div>
+        )}
         <div className={styles.banner}>
         <div>
           <h2 id="reveal-heading" className={styles.bannerTitle}>
@@ -211,15 +257,44 @@ export default function RevealCard({ matchData, loading, error, onRetry, onRevea
             </div>
           </div>
 
-          {recipient.city && (
-            <div className={styles.shippingBanner}>
-              <Truck size={16} aria-hidden="true" />
-              <span>
-                Cross-city exchange: plan delivery to <strong>{recipient.city}</strong>
-                {exchangeDate ? ` before ${exchangeDate}` : ''}.
+          <div className={styles.addressBox}>
+            <div className={styles.addressHeader}>
+              <span className={styles.addressTitleRow}>
+                <Truck size={15} className={styles.addressIcon} aria-hidden="true" />
+                <span>Gift Delivery Address</span>
               </span>
+              {fullDeliveryAddress && (
+                <button
+                  type="button"
+                  onClick={handleCopyAddress}
+                  className={styles.copyAddrBtn}
+                >
+                  {copiedAddress ? (
+                    <Check size={13} aria-hidden="true" />
+                  ) : (
+                    <Copy size={13} aria-hidden="true" />
+                  )}
+                  <span>{copiedAddress ? 'Copied' : 'Copy Address'}</span>
+                </button>
+              )}
             </div>
-          )}
+
+            {fullDeliveryAddress ? (
+              <div className={styles.addressBody}>
+                {recipient.address && <p className={styles.addressLine}>{recipient.address}</p>}
+                {recipient.city && (
+                  <p className={styles.addressCity}>
+                    <MapPin size={13} aria-hidden="true" />
+                    <span>{recipient.city}</span>
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className={styles.addressMissing}>
+                No delivery address saved yet by {recipient.displayName}. Ask them or check back once they add it in Profile Settings.
+              </p>
+            )}
+          </div>
 
           <div>
             <h3 className={styles.wishlistHeading}>
@@ -231,7 +306,7 @@ export default function RevealCard({ matchData, loading, error, onRetry, onRevea
             {wishlist.length === 0 ? (
               <Alert tone="info">
                 No wishlist items added yet. Pick a thoughtful gift within{' '}
-                {formatCurrency(event.budget, event.currency)} or browse general budget ideas below.
+                {formatCurrency(event.budget, event.currency)}.
               </Alert>
             ) : (
               <ul className={styles.wishlist}>
@@ -283,35 +358,6 @@ export default function RevealCard({ matchData, loading, error, onRetry, onRevea
                   );
                 })}
               </ul>
-            )}
-          </div>
-
-          <div className={styles.ideasBox}>
-            <div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowIdeas((prev) => !prev)}
-              >
-                <Lightbulb size={15} aria-hidden="true" />
-                {showIdeas ? 'Hide Budget Gift Ideas' : `Need Inspiration within ${formatCurrency(event.budget, event.currency)}?`}
-                {showIdeas ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-              </Button>
-            </div>
-
-            {showIdeas && (
-              <div className={styles.ideasGrid}>
-                {(matchingIdeas.length > 0 ? matchingIdeas : GENERAL_GIFT_IDEAS).map((g) => (
-                  <div key={g.category} className={styles.ideaCard}>
-                    <div>
-                      <div style={{ fontWeight: 600 }}>{g.category}</div>
-                      <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
-                        {g.idea}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
             )}
           </div>
         </motion.div>

@@ -11,6 +11,7 @@ import styles from './ProfilePage.module.css';
 export default function ProfilePage() {
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
+  const [address, setAddress] = useState('');
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -23,6 +24,7 @@ export default function ProfilePage() {
       .then((res) => {
         setName(res.user?.name || '');
         setCity(res.user?.city || '');
+        setAddress(res.user?.address || '');
         setEmail(res.user?.email || '');
       })
       .catch((err) => setError(err.message || 'Could not load profile.'))
@@ -43,6 +45,7 @@ export default function ProfilePage() {
       await api.updateMe({
         name: name.trim(),
         ...(city.trim() ? { city: city.trim() } : {}),
+        ...(address.trim() ? { address: address.trim() } : {}),
       });
       setSaved('Profile updated.');
     } catch (err) {
@@ -139,6 +142,21 @@ export default function ProfilePage() {
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="e.g. Pune"
                   className={styles.textInput}
+                />
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label htmlFor="prof-address" className={styles.fieldLabel}>
+                  Default Shipping Address
+                </label>
+                <textarea
+                  id="prof-address"
+                  rows={2}
+                  maxLength={240}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="House/Flat No., Street, Landmark, PIN Code (only visible to your Secret Santa)"
+                  className={`${styles.textInput} ${styles.textareaInput}`}
                 />
               </div>
 

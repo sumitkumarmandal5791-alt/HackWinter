@@ -3,8 +3,65 @@
 }
 
 .revealCard {
+  position: relative;
   overflow: hidden;
   border-radius: 10px;
+}
+
+.snowBurstLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 5;
+}
+
+.snowFlake {
+  position: absolute;
+  top: -12px;
+  border-radius: 999px;
+  opacity: 0;
+  animation-name: revealSnowFall;
+  animation-timing-function: ease-in;
+  animation-fill-mode: forwards;
+}
+
+.flakeWhite {
+  background-color: #ffffff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+}
+
+.flakeGold {
+  background-color: #f3bc78;
+  box-shadow: 0 0 6px rgba(243, 188, 120, 0.85);
+}
+
+.flakeRose {
+  background-color: #f3c8d5;
+  box-shadow: 0 0 5px rgba(243, 200, 213, 0.85);
+}
+
+@keyframes revealSnowFall {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.7);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(var(--drift, 14px), 340px, 0) scale(1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowBurstLayer {
+    display: none;
+  }
 }
 
 .banner {
@@ -158,16 +215,89 @@
   margin-top: 0.1rem;
 }
 
-.shippingBanner {
+.addressBox {
+  padding: 0.95rem 1.1rem;
+  border-radius: var(--radius-md);
+  background-color: #fdf6e9;
+  border: 1px solid #ead3a6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.addressHeader {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.7rem 0.95rem;
-  border-radius: var(--radius-md);
-  background-color: var(--color-gold-tint);
-  color: #6B5006;
-  font-size: 0.85rem;
-  font-weight: 500;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.addressTitleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #6b5006;
+}
+
+.addressIcon {
+  flex-shrink: 0;
+}
+
+.copyAddrBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 28px;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid #d9bd83;
+  background-color: #fffdf9;
+  color: #5c4305;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.copyAddrBtn:hover {
+  background-color: #fff7dc;
+}
+
+.addressBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.addressLine {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.addressCity {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-forest);
+}
+
+.addressMissing {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #6b5006;
+  line-height: 1.45;
 }
 
 .metaPills {
@@ -276,36 +406,4 @@
   background-color: var(--bg-subtle);
   color: var(--text-primary);
   flex-shrink: 0;
-}
-
-.ideasBox {
-  border-top: 1px solid var(--border-subtle);
-  padding-top: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.ideasGrid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.65rem;
-}
-
-.ideaCard {
-  padding: 0.75rem 0.9rem;
-  border-radius: var(--radius-md);
-  background-color: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.84rem;
-}
-
-@media (min-width: 640px) {
-  .ideasGrid {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }

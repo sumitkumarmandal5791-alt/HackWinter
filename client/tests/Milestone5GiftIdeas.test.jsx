@@ -37,8 +37,9 @@ describe('Milestone 5: Gift Ideas Catalogue', () => {
     expect(screen.getAllByRole('article')).toHaveLength(3);
     expect(screen.getByText('Kids Building Blocks')).toBeInTheDocument();
 
-    const links = screen.getAllByRole('link', { name: /view on amazon/i });
+    const links = screen.getAllByRole('link');
     expect(links).toHaveLength(3);
+    expect(screen.queryByText(/view on amazon/i)).not.toBeInTheDocument();
     links.forEach((link) => {
       expect(link.getAttribute('href')).toMatch(/^https:\/\/www\.amazon\.in\/s\?k=/);
       expect(link).toHaveAttribute('target', '_blank');

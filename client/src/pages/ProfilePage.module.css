@@ -175,6 +175,12 @@
   box-shadow: 0 0 0 3px rgba(149, 4, 17, 0.16);
 }
 
+.textareaInput {
+  min-height: 76px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
 .disabledInput {
   background-color: #efe5d9;
   color: #6f4b53;

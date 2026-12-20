@@ -98,8 +98,17 @@ export default function DashboardPage() {
     };
   }, [loadEvents]);
 
-  const organized = events.filter((ev) => ev.isOrganizer);
-  const joined = events.filter((ev) => ev.participantStatus !== null && !ev.isOrganizer);
+  const sortLatestFirst = (list) =>
+    [...list].sort((a, b) => {
+      const tsB = Date.parse(b.createdAt || b.joinedAt || b.exchangeDate || 0) || 0;
+      const tsA = Date.parse(a.createdAt || a.joinedAt || a.exchangeDate || 0) || 0;
+      return tsB - tsA;
+    });
+
+  const organized = sortLatestFirst(events.filter((ev) => ev.isOrganizer)).slice(0, 2);
+  const joined = sortLatestFirst(
+    events.filter((ev) => ev.participantStatus !== null && !ev.isOrganizer)
+  ).slice(0, 2);
   const activeEvents = events.filter(
     (ev) => ev.status !== 'COMPLETED' && ev.status !== 'CANCELLED'
   );

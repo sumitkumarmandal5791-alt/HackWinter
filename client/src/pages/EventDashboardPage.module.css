@@ -68,6 +68,63 @@
   color: var(--text-primary);
 }
 
+.dateScheduleRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.dateChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid #e7ccd4;
+  background-color: #fffdf9;
+  box-shadow: 0 2px 6px rgba(102, 22, 48, 0.05);
+}
+
+.dateChipDeadline {
+  background-color: #fdf6e9;
+  border-color: #ead3a6;
+}
+
+.dateChipReveal {
+  background-color: #edf5f1;
+  border-color: #bfd8cc;
+}
+
+.dateChipIcon {
+  color: #8d1e41;
+  flex-shrink: 0;
+}
+
+.dateChipReveal .dateChipIcon {
+  color: #244c40;
+}
+
+.dateChipText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.dateChipLabel {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.dateChipValue {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
 /* Progress Stepper */
 .stepper {
   display: grid;

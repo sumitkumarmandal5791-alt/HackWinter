@@ -27,10 +27,14 @@ import cardWishlistImg from '../assets/illustrations/card-wishlist.webp';
 import GiftMarketplacePanel from './wishlist/GiftMarketplacePanel';
 import styles from './WishlistPanel.module.css';
 
+function roundMoney(value) {
+  return Math.round(value * 100) / 100;
+}
+
 function getItemPrice(item) {
   const raw = item?.price !== undefined ? item.price : item?.priceHint;
   const num = Number(raw);
-  return Number.isFinite(num) && num > 0 ? num : 0;
+  return Number.isFinite(num) && num > 0 ? roundMoney(num) : 0;
 }
 
 function validateItem(
@@ -52,15 +56,17 @@ function validateItem(
     if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
       return { error: 'Price hint must be a non-negative number.' };
     }
+    parsedPrice = roundMoney(parsedPrice);
     if (Number.isFinite(budgetLimit) && budgetLimit > 0) {
+      const nextTotal = roundMoney(otherItemsTotal + parsedPrice);
       if (parsedPrice > budgetLimit) {
         return {
           error: `Price cannot exceed the event budget of ${formatCurrency(budgetLimit, currency)}.`,
         };
       }
-      if (otherItemsTotal + parsedPrice > budgetLimit) {
+      if (nextTotal > budgetLimit) {
         return {
-          error: `Wishlist total (${formatCurrency(otherItemsTotal + parsedPrice, currency)}) exceeds the event budget of ${formatCurrency(budgetLimit, currency)}.`,
+          error: `Wishlist total (${formatCurrency(nextTotal, currency)}) exceeds the event budget of ${formatCurrency(budgetLimit, currency)}.`,
         };
       }
     }
@@ -75,8 +81,14 @@ function validateItem(
     ...(cleanUrl ? { url: cleanUrl } : {}),
   };
 
+  if (parsedPrice !== undefined && item.price !== undefined) {
+    item.price = parsedPrice;
+  }
   if (!note.trim()) delete item.note;
-  if (parsedPrice === undefined) delete item.priceHint;
+  if (parsedPrice === undefined) {
+    delete item.priceHint;
+    delete item.price;
+  }
   if (!cleanUrl) delete item.url;
 
   return { item };
@@ -118,8 +130,8 @@ export default function WishlistPanel({
 
   const parsedBudget = Number(eventBudget);
   const hasBudgetLimit = Number.isFinite(parsedBudget) && parsedBudget > 0;
-  const totalUsed = items.reduce((sum, item) => sum + getItemPrice(item), 0);
-  const remainingBudget = hasBudgetLimit ? Math.max(0, parsedBudget - totalUsed) : null;
+  const totalUsed = roundMoney(items.reduce((sum, item) => sum + getItemPrice(item), 0));
+  const remainingBudget = hasBudgetLimit ? roundMoney(Math.max(0, parsedBudget - totalUsed)) : null;
 
   function handleAddManualItem(e) {
     e.preventDefault();
@@ -156,7 +168,12 @@ export default function WishlistPanel({
     setEditDraft({
       title: target.title || '',
       note: target.note || '',
-      priceHint: target.priceHint !== undefined ? String(target.priceHint) : '',
+      priceHint:
+        target.priceHint !== undefined
+          ? String(target.priceHint)
+          : target.price !== undefined
+            ? String(target.price)
+            : '',
       url: target.url || '',
     });
   }

@@ -102,37 +102,38 @@ export default function GiftIdeasSection() {
             return (
               <motion.article
                 key={item.id}
-                className={styles.card}
+                className={styles.cardFrame}
                 {...cardInteractiveMotion}
               >
-                <img
-                  src={item.imageUrl}
-                  alt={item.name}
-                  className={styles.productImg}
-                  loading="lazy"
-                />
+                <a
+                  href={item.productUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${item.name} (${item.category})`}
+                  className={styles.card}
+                >
+                  <img
+                    src={item.imageUrl}
+                    alt={item.name}
+                    className={styles.productImg}
+                    loading="lazy"
+                  />
 
-                <span className={styles.categoryBadge}>{item.category}</span>
+                  <span className={styles.categoryBadge}>{item.category}</span>
 
-                <div className={styles.overlay}>
-                  <h3 className={styles.title}>{item.name}</h3>
-                  <p className={styles.description}>{item.description}</p>
-
-                  <div className={styles.cardFooter}>
+                  <div className={styles.overlay}>
+                    <div className={styles.titleRow}>
+                      <h3 className={styles.title}>{item.name}</h3>
+                      <ExternalLink size={14} className={styles.linkCue} aria-hidden="true" />
+                    </div>
+                    <p className={styles.description}>{item.description}</p>
                     {hasVerifiedPrice && (
-                      <span className={styles.price}>{item.price}</span>
+                      <div className={styles.cardFooter}>
+                        <span className={styles.price}>{item.price}</span>
+                      </div>
                     )}
-                    <a
-                      href={item.productUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`${styles.amazonBtn} ${!hasVerifiedPrice ? styles.amazonBtnFull : ''}`}
-                    >
-                      <span>View on Amazon</span>
-                      <ExternalLink size={13} aria-hidden="true" />
-                    </a>
                   </div>
-                </div>
+                </a>
               </motion.article>
             );
           })}

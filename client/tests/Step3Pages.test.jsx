@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import DashboardPage from '../src/pages/DashboardPage';
@@ -39,24 +39,66 @@ describe('Frontend Step 3 pages', () => {
     expect(await screen.findByText(/no secret santa events yet/i)).toBeInTheDocument();
   });
 
-  it('separates organized and joined events on DashboardPage', async () => {
+  it('separates organized and joined events on DashboardPage and caps each list to latest 2', async () => {
     mockApi.listEvents.mockResolvedValue({
       events: [
         {
-          eventId: 'e1',
-          name: 'Office Exchange',
+          eventId: 'o1',
+          name: 'Oldest Created',
           budget: 500,
           currency: 'INR',
           status: 'OPEN',
+          createdAt: '2026-12-01T10:00:00Z',
           isOrganizer: true,
           participantStatus: 'ACTIVE',
         },
         {
-          eventId: 'e2',
-          name: 'College Friends',
+          eventId: 'o2',
+          name: 'Recent Created A',
+          budget: 500,
+          currency: 'INR',
+          status: 'OPEN',
+          createdAt: '2026-12-10T10:00:00Z',
+          isOrganizer: true,
+          participantStatus: 'ACTIVE',
+        },
+        {
+          eventId: 'o3',
+          name: 'Latest Created B',
+          budget: 500,
+          currency: 'INR',
+          status: 'OPEN',
+          createdAt: '2026-12-15T10:00:00Z',
+          isOrganizer: true,
+          participantStatus: 'ACTIVE',
+        },
+        {
+          eventId: 'j1',
+          name: 'Oldest Joined',
           budget: 1000,
           currency: 'INR',
           status: 'DRAWN',
+          createdAt: '2026-12-02T10:00:00Z',
+          isOrganizer: false,
+          participantStatus: 'ACTIVE',
+        },
+        {
+          eventId: 'j2',
+          name: 'Recent Joined A',
+          budget: 1000,
+          currency: 'INR',
+          status: 'DRAWN',
+          createdAt: '2026-12-12T10:00:00Z',
+          isOrganizer: false,
+          participantStatus: 'ACTIVE',
+        },
+        {
+          eventId: 'j3',
+          name: 'Latest Joined B',
+          budget: 1000,
+          currency: 'INR',
+          status: 'DRAWN',
+          createdAt: '2026-12-18T10:00:00Z',
           isOrganizer: false,
           participantStatus: 'ACTIVE',
         },
@@ -69,10 +111,16 @@ describe('Frontend Step 3 pages', () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByText('Organized by You')).toBeInTheDocument();
-    expect(screen.getByText('Events You Joined')).toBeInTheDocument();
-    expect(screen.getAllByText('Office Exchange').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('College Friends').length).toBeGreaterThan(0);
+    const organizedSection = await screen.findByRole('region', { name: 'Organized by You' });
+    const joinedSection = screen.getByRole('region', { name: 'Events You Joined' });
+
+    expect(within(organizedSection).getByText('Latest Created B')).toBeInTheDocument();
+    expect(within(organizedSection).getByText('Recent Created A')).toBeInTheDocument();
+    expect(within(organizedSection).queryByText('Oldest Created')).not.toBeInTheDocument();
+
+    expect(within(joinedSection).getByText('Latest Joined B')).toBeInTheDocument();
+    expect(within(joinedSection).getByText('Recent Joined A')).toBeInTheDocument();
+    expect(within(joinedSection).queryByText('Oldest Joined')).not.toBeInTheDocument();
   });
 
   it('filters active vs completed events on EventsPage', async () => {

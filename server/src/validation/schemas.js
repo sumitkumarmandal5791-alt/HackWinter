@@ -15,6 +15,12 @@ const updateProfileSchema = z
       .min(1, 'City cannot be empty.')
       .max(80, 'City must be at most 80 characters.')
       .optional(),
+    address: z
+      .string()
+      .trim()
+      .min(1, 'Address cannot be empty.')
+      .max(240, 'Address must be at most 240 characters.')
+      .optional(),
   })
   .strict();
 
@@ -44,6 +50,7 @@ const createEventSchema = z
     organizerParticipates: z.boolean().default(true),
     organizerDisplayName: z.string().trim().min(1).max(80).optional(),
     organizerCity: z.string().trim().min(1).max(80).optional(),
+    organizerAddress: z.string().trim().min(1).max(240).optional(),
   })
   .strict()
   .superRefine((data, ctx) => {
@@ -62,6 +69,7 @@ const joinInviteSchema = z
   .object({
     displayName: z.string().trim().min(1, 'Display name cannot be empty.').max(80).optional(),
     city: z.string().trim().min(1, 'City cannot be empty.').max(80).optional(),
+    address: z.string().trim().min(1, 'Address cannot be empty.').max(240).optional(),
   })
   .strict();
 

@@ -89,6 +89,7 @@ function createCoreApp(deps = {}) {
         email: req.user.email,
         name: req.body.name,
         city: req.body.city,
+        address: req.body.address,
       });
       res.json({ user: updated });
     })
@@ -182,6 +183,7 @@ function createCoreApp(deps = {}) {
         user: req.user,
         displayName: req.body.displayName,
         city: req.body.city,
+        address: req.body.address,
       });
 
       res.status(201).json({
@@ -190,6 +192,7 @@ function createCoreApp(deps = {}) {
           userId: participant.userId,
           displayName: participant.displayName,
           city: participant.city || null,
+          address: participant.address || null,
           status: participant.status,
           joinedAt: participant.joinedAt,
         },

@@ -8,6 +8,7 @@ export function formatShortDate(iso) {
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return null;
   return new Date(ts).toLocaleDateString(undefined, {
+    weekday: 'short',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -18,13 +19,18 @@ export function formatDateTime(iso) {
   if (!iso) return null;
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return null;
-  return new Date(ts).toLocaleString(undefined, {
-    month: 'short',
+  const d = new Date(ts);
+  const datePart = d.toLocaleDateString(undefined, {
+    weekday: 'short',
     day: 'numeric',
+    month: 'short',
     year: 'numeric',
-    hour: '2-digit',
+  });
+  const timePart = d.toLocaleTimeString(undefined, {
+    hour: 'numeric',
     minute: '2-digit',
   });
+  return `${datePart} · ${timePart}`;
 }
 
 export function statusBadgeTone(status) {

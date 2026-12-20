@@ -16,6 +16,7 @@ export default function JoinPage() {
   const [inviteInfo, setInviteInfo] = useState(null);
   const [displayName, setDisplayName] = useState('');
   const [city, setCity] = useState('');
+  const [address, setAddress] = useState('');
 
   const [loading, setLoading] = useState(Boolean(routeCode));
   const [joining, setJoining] = useState(false);
@@ -73,6 +74,7 @@ export default function JoinPage() {
       await api.joinInvite(routeCode, {
         ...(displayName.trim() ? { displayName: displayName.trim() } : {}),
         ...(city.trim() ? { city: city.trim() } : {}),
+        ...(address.trim() ? { address: address.trim() } : {}),
       });
       navigate(`/events/${inviteInfo.event.eventId}`, { replace: true });
     } catch (err) {
@@ -190,6 +192,15 @@ export default function JoinPage() {
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="e.g. Pune, Bengaluru, Mumbai"
+              />
+              <Input
+                id="join-address"
+                as="textarea"
+                label="Delivery / Shipping Address (optional)"
+                maxLength={240}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="House/Flat No., Street, Landmark, PIN Code (only visible to your Secret Santa)"
               />
               <Button type="submit" loading={joining} fullWidth>
                 Join Secret Santa Event
